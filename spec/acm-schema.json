@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://acm-py.dev/schemas/acm-1.0.json",
+  "title": "Agent Capability Manifest",
+  "description": "A signed document binding an AI agent's cryptographic identity to its authorized capabilities, constraints, and human sponsor. Designed to be framework-agnostic and verifiable by any ACM-compliant implementation.",
+  "type": "object",
+  "required": [
+    "acm_version",
+    "agent",
+    "human_sponsor",
+    "capabilities",
+    "issuer",
+    "expires_at"
+  ],
+  "properties": {
+    "acm_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Protocol version. Must be exactly '1.0' for this revision."
+    },
+    "agent": {
+      "description": "Identifies the AI agent this manifest applies to.",
+      "type": "object",
+      "required": ["spiffe_id"],
+      "properties": {
+        "spiffe_id": {
+          "type": "string",
+          "pattern": "^spiffe://",
+          "description": "SPIFFE-compatible workload identifier for the agent."
+        },
+        "model": {
+          "type": "string",
+          "description": "The LLM model the agent uses (e.g., 'gpt-5', 'claude-4'). Optional — may be omitted if unknown at manifest creation time."
+        },
+        "provider": {
+          "type": "string",
+          "description": "The model provider (e.g., 'openai', 'anthropic'). Optional."
+        }
+      },
+      "additionalProperties": false
+    },
+    "human_sponsor": {
+      "type": "string",
+      "description": "Email address or SPIFFE ID of the human (or team) responsible for this agent's actions. Used for audit and accountability."
+    },
+    "capabilities": {
+      "description": "List of capabilities granted to this agent. At least one capability is required.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Capability"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "constraints": {
+      "description": "Optional global constraints that apply to all capabilities.",
+      "$ref": "#/$defs/Constraints"
+    },
+    "delegation_chain": {
+      "description": "Ordered list of SPIFFE IDs representing the delegation path from the original authority to this agent. Each hop must narrow or maintain scope (never expand).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^spiffe://"
+      }
+    },
+    "issuer": {
+      "type": "string",
+      "pattern": "^spiffe://",
+      "description": "SPIFFE ID of the entity that signed this manifest. This is the immediate issuer, not necessarily the original authority."
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp after which this manifest MUST be considered invalid."
+    },
+    "not_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp before which this manifest MUST be considered invalid. Optional."
+    },
+    "signature": {
+      "type": "string",
+      "description": "Base64-encoded cryptographic signature of the canonical JSON representation of this document (excluding the signature field itself). The signing key corresponds to the issuer's SPIFFE identity."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Extension point for implementation-specific metadata. Not validated by the core protocol."
+    }
+  },
+  "$defs": {
+    "Capability": {
+      "description": "A single capability granted to the agent, expressed as a resource-action pair with optional constraints.",
+      "type": "object",
+      "required": ["resource", "action"],
+      "properties": {
+        "resource": {
+          "type": "string",
+          "description": "The resource type the agent is authorized to access (e.g., 'knowledge_base', 'tickets', 'search')."
+        },
+        "action": {
+          "type": "string",
+          "description": "The action the agent is authorized to perform on the resource (e.g., 'read', 'write', 'execute')."
+        },
+        "constraints": {
+          "description": "Optional key-value constraints scoping this capability (e.g., {'status': 'resolved_only'}). All constraints must be satisfied for the capability to be considered granted.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Constraints": {
+      "description": "Global constraints applied to the entire manifest.",
+      "type": "object",
+      "properties": {
+        "max_cost_per_session": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maximum total cost in USD allowed per agent session."
+        },
+        "max_tokens_per_session": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum total tokens allowed per agent session."
+        },
+        "allowed_models": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "If present, the agent may only use models in this list."
+        },
+        "disallowed_tools": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Tool names the agent is explicitly forbidden from calling, even if a capability otherwise allows it."
+        },
+        "max_execution_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum wall-clock time in seconds allowed for a single agent execution."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

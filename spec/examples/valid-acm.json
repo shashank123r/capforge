@@ -1,0 +1,41 @@
+{
+  "acm_version": "1.0",
+  "agent": {
+    "spiffe_id": "spiffe://acme-corp.com/agent/support-bot",
+    "model": "gpt-5",
+    "provider": "openai"
+  },
+  "human_sponsor": "alice@acme-corp.com",
+  "capabilities": [
+    {
+      "resource": "knowledge_base",
+      "action": "read"
+    },
+    {
+      "resource": "tickets",
+      "action": "read"
+    },
+    {
+      "resource": "tickets",
+      "action": "write",
+      "constraints": {
+        "status": "resolved_only"
+      }
+    }
+  ],
+  "constraints": {
+    "max_cost_per_session": 0.05,
+    "disallowed_tools": ["delete_user", "send_email"]
+  },
+  "delegation_chain": [
+    "spiffe://acme-corp.com/user/alice",
+    "spiffe://acme-corp.com/dept/support"
+  ],
+  "issuer": "spiffe://acme-corp.com/dept/support",
+  "expires_at": "2026-08-22T00:00:00Z",
+  "not_before": "2026-07-22T00:00:00Z",
+  "metadata": {
+    "environment": "production",
+    "purpose": "customer-support-chat"
+  }
+}

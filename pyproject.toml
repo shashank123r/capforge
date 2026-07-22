@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=75.0", "setuptools-scm>=8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "capforge"
+version = "0.1.0"
+description = "Agent Capability Manifest (ACM) SDK — a standard for binding AI agent identity to authorized capabilities"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+keywords = ["capforge", "acm", "agent", "capability", "manifest", "authorization", "security", "ai", "trust"]
+authors = [
+  { name = "CapForge Contributors", email = "capforge@capforge.dev" },
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+  "pydantic>=2.0",
+  "cryptography>=42.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/capforge/capforge"
+Documentation = "https://capforge.dev"
+Source = "https://github.com/capforge/capforge"
+Specification = "https://github.com/capforge/capforge/blob/main/SPEC.md"
+
+[project.scripts]
+capforge = "capforge.cli.main:cli"
+
+[project.optional-dependencies]
+cli = ["click>=8.0"]
+dev = [
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.5.0",
+  "mypy>=1.10.0",
+  "click>=8.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["capforge*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "ARG", "PTH", "PLC", "PLE", "RUF"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+show_error_codes = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_return_any = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"

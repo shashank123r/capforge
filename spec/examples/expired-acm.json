@@ -1,0 +1,17 @@
+{
+  "acm_version": "1.0",
+  "agent": {
+    "spiffe_id": "spiffe://acme-corp.com/agent/old-bot",
+    "model": "gpt-4",
+    "provider": "openai"
+  },
+  "human_sponsor": "bob@acme-corp.com",
+  "capabilities": [
+    {
+      "resource": "search",
+      "action": "execute"
+    }
+  ],
+  "issuer": "spiffe://acme-corp.com/user/bob",
+  "expires_at": "2025-01-01T00:00:00Z"
+}

@@ -1,0 +1,117 @@
+# CapForge ACM Verification — GitHub Actions Workflow
+#
+# This workflow demonstrates how to verify an ACM document
+# during CI/CD before deploying an AI agent.
+#
+# Use case:
+#   - An ACM document is committed alongside agent code
+#   - Before deployment, CI verifies:
+#     1. The ACM is structurally valid
+#     2. The signature is valid against trusted roots
+#     3. The ACM has not expired
+#     4. Required capabilities exist
+#
+# Usage:
+#   Place this file in .github/workflows/verify-acm.yml
+#   Place your ACM(s) in a known path, e.g.:
+#     manifests/agent-acm.json
+#     manifests/trusted-roots.pub
+
+name: Verify ACM
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "manifests/**"
+      - "**.acm.json"
+  pull_request:
+    paths:
+      - "manifests/**"
+      - "**.acm.json"
+
+# Prevent deploying with an invalid or expired ACM
+#
+# IMPORTANT:
+#   - Replace the ACM path and trusted roots below
+#   - Never commit private keys to the repository
+#   - Share trusted root public keys via a secure channel first
+
+jobs:
+  verify-acm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CapForge
+        run: |
+          pip install capforge
+
+      - name: Validate ACM structural integrity
+        run: |
+          capforge validate manifests/agent-acm.json
+          echo "✅ ACM is structurally valid"
+
+      - name: Verify ACM signature
+        run: |
+          capforge verify manifests/agent-acm.json \
+            --trusted-roots manifests/trusted-roots.pub
+          echo "✅ ACM signature verified against trusted roots"
+
+      - name: Check required capabilities
+        run: |
+          python -c "
+from capforge import ACM
+
+manifest = ACM.load('manifests/agent-acm.json')
+
+# Verify agent identity
+assert manifest.spiffe_id == 'spiffe://acme-corp.com/agent/support-bot', \
+    f'Unexpected agent: {manifest.spiffe_id}'
+
+# Verify required capabilities exist
+required = [
+    ('knowledge_base', 'read'),
+    ('knowledge_base', 'write'),
+    ('email', 'send'),
+]
+
+for resource, action in required:
+    result = manifest.check(resource=resource, action=action)
+    assert result.allowed, \
+        f'Missing required capability: {resource}:{action}'
+    print(f'  ✅ {resource}:{action}')
+
+# Verify not expired
+assert not manifest.is_expired(), 'ACM has expired!'
+
+# Runtime policy checks
+result = manifest.check(
+    resource='knowledge_base',
+    action='write',
+    session_cost=0.0,
+    session_tokens=0,
+)
+assert result.allowed, f'Policy denied: {result.reason}'
+
+print()
+print('✅ All capability checks passed')
+print(f'   Agent: {manifest.spiffe_id}')
+print(f'   Sponsor: {manifest.sponsor}')
+print(f'   Capabilities: {len(manifest.capabilities_list)}')
+print(f'   Expires: {manifest.expires_at}')
+"
+          echo "✅ Required capabilities verified"
+
+      - name: Deployment gate
+        run: |
+          echo "══════════════════════════════════════════════════════"
+          echo "  ACM verification passed — proceeding to deploy"
+          echo "══════════════════════════════════════════════════════"

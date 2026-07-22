@@ -1,0 +1,15 @@
+{
+  "acm_version": "1.0",
+  "agent": {
+    "spiffe_id": "spiffe://example.org/agent/ping-bot"
+  },
+  "human_sponsor": "dev@example.org",
+  "capabilities": [
+    {
+      "resource": "health",
+      "action": "check"
+    }
+  ],
+  "issuer": "spiffe://example.org/user/dev",
+  "expires_at": "2027-01-01T00:00:00Z"
+}
