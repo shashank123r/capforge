@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.4.1] — 2026-07-22 — Dynamic Version Resolution
+
+> Fixes the version drift bug where ``capforge.__version__`` returned
+> ``0.1.0`` while the installed package was ``0.4.0``. The version is now
+> derived from installed package metadata.
+
 ### Fixed
 
 - **GitHub Actions CI** — Fixed `ModuleNotFoundError: No module named 'langchain_core'`
@@ -18,9 +26,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `pip install -e ".[dev]"` alone.
 - **GitHub Actions CI** — Fixed `mypy: error: Cannot read file 'acm'`
   by changing `mypy acm/` to `mypy capforge/` after the package rename.
+- **`capforge.__version__`** — Now derived dynamically from
+  `importlib.metadata.version("capforge")` with a `"0.0.0.dev0"` fallback
+  for development. This ensures the version always matches the installed
+  package metadata (single source of truth: `pyproject.toml`), preventing
+  the bug where `__version__` returned `"0.1.0"` while `pip show` reported
+  `"0.4.0"`.
 
 ### Added
 
+- **`tests/test_version.py`** — 3 tests verifying:
+  - `capforge.__version__` is a non-empty string
+  - `capforge.__version__` matches `importlib.metadata.version("capforge")`
+  - `importlib.metadata.version` matches `pyproject.toml`
 - **Production examples** (`examples/`):
   - `examples/langgraph/README.md` + `requirements.txt` — polished LangGraph
     example documentation with architecture diagram and expected output
@@ -54,6 +72,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`capforge/_version.py`** — Replaced static `__version__ = "0.1.0"` with
+  dynamic resolution via `importlib.metadata.version("capforge")`.
+- **Package version** bumped from `0.4.0` to `0.4.1`.
 - **README.md** — Completely rewritten for Phase 5 with:
   - Framework integration sections (LangGraph, CrewAI, FastAPI, OpenAI Agents
     SDK) with code snippets
@@ -272,7 +293,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version Comparison Links
 
-[Unreleased]: https://github.com/shashank123r/capforge/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/shashank123r/capforge/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/shashank123r/capforge/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/shashank123r/capforge/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/shashank123r/capforge/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/shashank123r/capforge/compare/v0.1.0...v0.2.0
