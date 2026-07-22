@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capforge-langgraph"
-version = "0.1.0"
+version = "0.4.0"
 description = "LangGraph adapter for CapForge — ACM-controlled AI agent tool execution"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
 keywords = ["capforge", "acm", "langgraph", "agent", "authorization", "security"]
 authors = [
-  { name = "CapForge Contributors", email = "capforge@capforge.dev" },
+  { name = "Shashank R", email = "shashank.r2005@gmail.com" },
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -22,7 +22,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "capforge>=0.1",
+  "capforge>=0.4",
   "langgraph>=1.2",
   "langchain-core>=1.5",
 ]
