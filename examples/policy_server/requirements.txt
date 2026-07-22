@@ -1,0 +1,3 @@
+capforge>=0.4
+capforge-server>=0.4
+httpx>=0.27

@@ -1,0 +1,52 @@
+{
+  "acm_version": "1.0",
+  "agent": {
+    "spiffe_id": "spiffe://capforge.org/agent/mcp-server",
+    "model": "gpt-5",
+    "provider": "openai"
+  },
+  "human_sponsor": "dev@capforge.org",
+  "issuer": "spiffe://capforge.org/agent/mcp-server",
+  "capabilities": [
+    {
+      "resource": "email",
+      "action": "send"
+    },
+    {
+      "resource": "database",
+      "action": "read"
+    },
+    {
+      "resource": "database",
+      "action": "write"
+    },
+    {
+      "resource": "weather",
+      "action": "read"
+    },
+    {
+      "resource": "user_management",
+      "action": "delete"
+    }
+  ],
+  "constraints": {
+    "max_cost_per_session": 0.5,
+    "max_tokens_per_session": 100000,
+    "max_execution_seconds": 30.0,
+    "allowed_models": [
+      "gpt-4",
+      "gpt-5",
+      "claude-3",
+      "claude-4"
+    ],
+    "disallowed_tools": [
+      "send_spam",
+      "delete_everything"
+    ]
+  },
+  "expires_at": "2027-12-31T23:59:59Z",
+  "not_before": "2024-01-01T00:00:00Z",
+  "metadata": {
+    "purpose": "MCP integration demo"
+  }
+}

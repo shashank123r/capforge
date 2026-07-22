@@ -7,36 +7,257 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+
+
 ## [Unreleased]
 
-### Documentation
+### Added
 
-- **Comprehensive documentation overhaul** — Reviewed and improved every
-  documentation file from the perspective of a developer discovering CapForge
-  for the first time:
-  - **README.md** — Complete rewrite with improved tagline ("Policy-as-Code SDK
-    for AI agents"), `ACM.check()` shown first in Quick Start, expanded FAQ (9
-    questions covering common questions), added "When to Use / When NOT to Use"
-    guidance, real-world use cases section, and updated test count to 103
-  - **CONTRIBUTING.md** — Complete rewrite: replaced all `acm-py`→`capforge`
-    naming, fixed git clone URL, fixed `mypy acm/`→`mypy capforge/`, added
-    adapter development instructions, fixed version references
-  - **SECURITY.md** — Complete rewrite: replaced all `acm-py`→`capforge` naming,
-    updated module paths (`acm/crypto.py`→`capforge/_crypto.py`), updated
-    supported versions from `0.1.x` to `0.4.x`/`0.5.x`, added threat model
-    table with 6 scenarios, updated reporting email and PGP key section
-  - **ARCHITECTURE.md** — Rewrite: added `_policy.py` module to module listing,
-    updated test counts to 103, added `examples/` directory structure, updated
-    "last-updated" to Phase 5, added runtime authorization flow description,
-    added CLI architecture section
-  - **ROADMAP.md** — Rewrite: current status updated to Phase 5, all
-    `acm-py`→`capforge` naming fixed, completed phases table added, phases
-    renumbered to match actual project state
-  - **DECISIONS.md** — All `acm-py`→`capforge` naming fixed throughout ADR
-    records; ADR-013 status updated to "Implemented"; ADR-006 CLI entry point
-    reference updated
-  - **README.md SPEC.md link** — Fixed: `SPECIFICATION.md`→`SPEC.md` to match
-    the actual filename in the repository
+- **Policy Server** (`capforge_server/`) — Centralized REST API server for
+  managing Agent Capability Manifests with CRUD, signing, key rotation,
+  revocation, versioning, audit logging, and Prometheus metrics.
+
+  **Public API:**
+
+  - ``create_app(database_url, bearer_token, sign_key_path, ...)`` — FastAPI
+    app factory with configurable database, authentication, and signing.
+    Returns a fully configured ``FastAPI`` instance.
+  - ``ServerConfig`` — ``pydantic-settings`` configuration loaded from
+    environment variables with ``CAPFORGE_`` prefix
+
+  **REST API endpoints:**
+
+  | Method | Path | Description |
+  |--------|------|-------------|
+  | `GET` | `/` | Server info |
+  | `GET` | `/health` | Health check |
+  | `GET` | `/metrics` | Prometheus metrics |
+  | `POST` | `/acm` | Create ACM |
+  | `GET` | `/acm` | List/search ACMs |
+  | `GET` | `/acm/{id}` | Get ACM |
+  | `PUT` | `/acm/{id}` | Update ACM |
+  | `DELETE` | `/acm/{id}` | Delete ACM |
+  | `POST` | `/acm/{id}/sign` | Sign ACM |
+  | `POST` | `/acm/{id}/revoke` | Revoke ACM |
+  | `GET` | `/acm/{id}/versions` | Version history |
+  | `GET` | `/keys` | List signing keys |
+  | `POST` | `/keys/rotate` | Rotate keys |
+  | `GET` | `/audit` | Audit log |
+
+  **Features:**
+
+  - **Persistence**: SQLAlchemy-based storage with abstract repository
+    pattern (``ACMRepository``, ``SigningKeyRepository``,
+    ``AuditLogRepository``). SQLite with WAL mode by default, easy migration
+    to PostgreSQL by changing the connection URL.
+  - **Signing**: Ed25519 key management with ``SigningManager`` — key
+    generation, ACM signing, public key export, key rotation with automatic
+    deactivation of old keys.
+  - **Versioning**: Every ACM update creates a version snapshot in
+    ``acm_manifest_versions`` table. Full history retrievable via
+    ``GET /acm/{id}/versions``.
+  - **Revocation**: ACM manifests can be revoked. List endpoint supports
+    filtering by ``include_revoked``.
+  - **Authentication**: Bearer token and optional API key support via
+    ``AuthDependency`` FastAPI dependency.
+  - **Metrics**: Prometheus-formatted text at ``GET /metrics`` with gauges
+    for total/active/revoked ACMs, signing keys, audit entries, and uptime.
+  - **Audit logging**: All mutating operations (create, update, delete, sign,
+    revoke, key rotate) are automatically logged to the ``audit_logs`` table.
+
+  **Dependencies:** ``capforge>=0.4``, ``fastapi>=0.110``,
+  ``uvicorn[standard]>=0.29``, ``pydantic``, ``pydantic-settings``,
+  ``sqlalchemy>=2.0``
+
+  **Package:** ``pip install capforge-server``
+
+- **Policy Server tests** (`tests/test_server.py` — 33 tests across 10 test
+  classes):
+  - ``TestHealth`` (3 tests) — Root endpoint, health check, health without auth
+  - ``TestAuthentication`` (3 tests) — Missing auth, invalid bearer, valid auth
+  - ``TestACMCrud`` (8 tests) — Create, duplicate, get, not found, update,
+    delete, list, search, invalid manifest
+  - ``TestSigning`` (3 tests) — Sign ACM, sign nonexistent, signature persists
+  - ``TestRevocation`` (3 tests) — Revoke, revoke nonexistent, list excludes
+    revoked
+  - ``TestVersions`` (1 test) — Version history after multiple updates
+  - ``TestKeyManagement`` (3 tests) — List keys, rotate key, rotate creates
+    new active
+  - ``TestAuditLog`` (2 tests) — Create generates audit, audit pagination
+  - ``TestMetrics`` (2 tests) — Prometheus format, metrics reflect state
+  - ``TestAPIContract`` (3 tests) — 404 format, 422 format, CORS headers
+  - ``TestIntegration`` (1 test) — Full workflow: create → get → sign →
+    verify → revoke → delete → audit trail
+
+- **Policy Server examples** (`examples/policy_server/`):
+  - ``server.py`` — Startup script with environment variable overrides
+  - ``client.py`` — Full demo client demonstrating all 16 API steps
+  - ``demo.sh`` — Automated demo: start server, run client, cleanup
+  - ``Dockerfile`` — Docker image for production deployment
+  - ``docker-compose.yml`` — Docker Compose with persistent volume
+  - ``README.md`` — Documentation with endpoint table, architecture diagram
+  - ``requirements.txt`` — Example dependencies
+
+- **Audit logging system** (`capforge_audit/`) — Production-ready structured
+  audit logging for every ``ACM.check()`` call. Logging is a pure observer
+  that never changes authorization behaviour.
+
+  **Public API:**
+
+  - ``AuditLogger(handlers=[...], store_events=True)`` — Structured audit
+    logger that dispatches ``AuditEvent`` records to configured handlers
+  - ``AuditEvent`` — Dataclass with 17 fields: timestamp, agent_spiffe_id,
+    sponsor, resource, action, tool, allowed, reason, failed_constraint,
+    execution_time_ms, remaining_budget, model, cost, session_cost,
+    session_tokens, execution_seconds, metadata
+  - ``console_handler`` — Built-in handler: single-line ``[ACM ALLOW]`` /
+    ``[ACM DENY]`` output to stdout
+  - ``json_handler(path)`` — Built-in handler: JSON Lines append to file
+  - ``logging_handler(logger, level)`` — Built-in handler: Python logging
+    module integration
+  - ``format_console(event)`` / ``format_json(event)`` / ``format_event(event)``
+    — Formatters for human-readable or machine-parseable output
+
+  **Integration with ``ACM.check()``::**
+
+      from capforge_audit import AuditLogger, console_handler, json_handler
+
+      logger = AuditLogger(handlers=[
+          console_handler,
+          json_handler("audit.jsonl"),
+      ])
+
+      result = manifest.check(resource="email", action="send", logger=logger)
+
+  **Package:** ``pip install capforge-audit`` (depends on ``capforge>=0.4``).
+  The core SDK uses a deferred import — if ``capforge-audit`` isn't installed,
+  the ``logger`` parameter is silently ignored. See ``capforge_audit/pyproject.toml``.
+
+- **Audit tests** (`tests/test_audit.py` — 34 tests across 7 test classes):
+  - ``TestAuditEvent`` (2 tests) — Default values, all fields
+  - ``TestAuditLogger`` (8 tests) — Log, store, clear, disable store, handlers
+  - ``TestFormatters`` (5 tests) — Console allow/deny, JSON, block format
+  - ``TestBuiltInHandlers`` (5 tests) — Console, JSON file, append, logging
+  - ``TestACMCheckWithAudit`` (10 tests) — Authorized, unauthorized, budget,
+    blocked tool, timing, decision unchanged, optional, expired, cost/tokens
+  - ``TestMeasureHelper`` (2 tests) — No-op recorder, event return
+  - ``TestIntegrationWithConsole`` / ``TestIntegrationWithJSON`` (2 tests)
+
+- **Audit examples** (`examples/audit/`):
+  - ``console_logging.py`` — Console output with authorized/unauthorized/
+    budget/blocked scenarios
+  - ``json_logging.py`` — JSON Lines file output with near-budget/budget
+    exceeded scenarios
+  - ``file_logging.py`` — Custom file handler example
+  - ``README.md`` — Architecture diagram, scenario table, integration guide
+  - ``requirements.txt`` — Example dependencies
+
+- **`ACM.check(logger=...)`** — New optional keyword-only ``logger`` parameter
+  on the public API. If provided, the decision and all evaluation context are
+  logged. Logging never changes the authorization result.
+
+- **`capforge/_policy.py` — `_make_recorder()`** — Internal method that creates
+  a no-op or audit recorder function. Uses deferred import of ``capforge_audit``
+  to keep the core SDK dependency-free.
+
+- **Remote Policy Distribution** (`capforge_remote/`) — Fetch, cache, verify,
+  and refresh ACM manifests from remote HTTP servers. Enables centrally managed
+  capability manifests for distributed AI systems.
+
+  **Public API:**
+
+  - ``ACM.fetch(url, *, trusted_keys, no_cache, verify)`` — Class method that
+    fetches an ACM manifest from a remote HTTP URL with automatic caching,
+    signature verification, and ETag-based conditional requests
+  - ``ACM.fetch_async(url, *, trusted_keys, no_cache, verify)`` — Async variant
+  - ``manifest.refresh()`` — Re-fetch from the source URL
+  - ``manifest.invalidate()`` — Clear the cached version
+  - ``RemoteClient(fetcher, cache, trusted_keys)`` — Low-level client with
+    ``fetch()``, ``fetch_async()``, ``refresh()``, and ``invalidate()``
+
+  **Caching features:**
+
+  - ``ManifestCache`` — In-memory cache with configurable TTL, ETag/Last-Modified
+    tracking, grace period (stale-while-revalidate), and automatic cleanup
+  - Conditional HTTP requests with ``If-None-Match`` (ETag) and
+    ``If-Modified-Since`` (Last-Modified) headers
+  - Offline fallback: serves cached manifests when network is unavailable
+
+  **HTTP features:**
+
+  - ``ACMFetcher`` — Configurable timeout, max retries with exponential backoff,
+    User-Agent, and conditional request headers
+  - Async support via ``asyncio.to_thread``
+  - 304 Not Modified responses handled transparently
+
+  **Package:** ``pip install capforge-remote`` (depends on ``capforge>=0.4``).
+  The core SDK uses deferred imports — if ``capforge-remote`` isn't installed,
+  ``ACM.fetch()`` raises a helpful ``ImportError``.
+
+- **Remote tests** (`tests/test_remote.py` — 24 tests across 5 test classes):
+  - ``TestManifestCache`` (10 tests) — Set/get, expiry, invalidation, ETag,
+    Last-Modified, size, cleanup
+  - ``TestRemoteClient`` (9 tests) — Fetch, cache, 304, offline fallback,
+    signature verification, invalid signature, refresh, invalidate
+  - ``TestACMFetcher`` (2 tests) — Retry on transient failure, exhausted retries
+  - ``TestExceptions`` (2 tests) — Exception hierarchy, HTTP error status code
+  - ``TestACMFetchIntegration`` (1 test) — ``ACM.fetch()`` deferred import
+
+- **Remote examples** (`examples/remote/`):
+  - ``server.py`` — ACM policy server with ETag support (``http.server``)
+  - ``client.py`` — Client that fetches, caches, and uses a remote ACM
+  - ``demo.sh`` — Automated demo starting server + running client
+  - ``README.md`` — Architecture diagram, API reference, security notes
+
+- **MCP (Model Context Protocol) adapter** (`capforge_mcp/`) — A new integration
+  package that authorizes MCP tool execution against an Agent Capability
+  Manifest. Every tool invocation passes through ``ACM.check()`` before the
+  tool is executed.
+
+  **Public API:**
+
+  - ``acm_protected(acm, resource, action, **constraints)`` — Decorator that
+    wraps any MCP tool function with ACM authorization. Preserves function
+    metadata (name, docstring, annotations) via ``functools.wraps`` for
+    ``@mcp.tool()`` schema introspection. Accepts optional runtime parameters:
+    ``cost``, ``session_cost``, ``session_tokens``, ``model``,
+    ``execution_seconds``.
+  - ``ACMProtectedMCP(name, acm)`` — ``FastMCP`` wrapper that provides
+    ACM-protected tool registration. Supports ``.tool(resource, action)``,
+    ``.resource()``, ``.prompt()``, and ``.run()`` methods.
+  - ``MCPPermissionError(result, tool_name)`` — Exception with structured
+    error data via ``.to_mcp_error`` property (code -32000, data.tool,
+    data.constraint, data.reason, data.remaining_budget).
+
+  **Package:** ``pip install capforge-mcp`` (depends on ``capforge>=0.4``,
+  ``mcp>=1.28,<2``). See ``capforge_mcp/pyproject.toml``.
+
+- **MCP tests** (`tests/test_mcp.py` — 22 tests across 4 test classes):
+  - ``TestACMProtectedDecorator`` (9 tests) — Decorator behavior: authorized
+    execution, unauthorized denial, expired ACM, function metadata preservation,
+    budget enforcement, blocked tools, custom tool names, structured error data,
+    ``@mcp.tool()`` stacking
+  - ``TestACMProtectedMCP`` (8 tests) — ``ACMProtectedMCP`` behavior: tool
+    registration, unauthorized denial, FastMCP method delegation (resource),
+    mixed multi-tool authorization, metadata preservation, ``.run()``
+    delegation, ``__getattr__`` delegation
+  - ``TestMCPIntegration`` (5 tests) — End-to-end scenarios: authorized
+    request, unauthorized request, expired manifest, blocked tool, budget
+    exceeded
+  - ``TestMCPPermissionError`` (1 test) — Error class behavior
+
+- **MCP example** (`examples/mcp/`):
+  - ``server.py`` — Complete MCP server with 5 ACM-protected tools:
+    ``send_email`` (email:send), ``query_database`` (database:read),
+    ``write_database`` (database:write), ``get_weather`` (weather:read),
+    ``delete_user`` (user_management:delete). Each tool calls
+    ``ACM.check()`` before execution.
+  - ``manifest.json`` — Signed ACM manifest authorizing 5 capabilities
+    with constraints (cost, tokens, models, blocked tools)
+  - ``demo.sh`` — Automated demo script testing authorized/unauthorized/budget
+    scenarios
+  - ``README.md`` — Architecture diagram, tool reference, scenario table
+  - ``requirements.txt`` — Example dependencies
 
 ---
 

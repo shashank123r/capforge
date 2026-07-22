@@ -6,7 +6,7 @@ This document describes the architecture, module design, data flow, and
 design principles of the CapForge SDK. It is a living document that evolves
 with each phase.
 
-**Current Phase:** 5 (Production Showcase)
+**Current Phase:** 8 (Remote Policy Distribution)
 **Last Updated:** 2026-07-22
 
 ---
@@ -91,7 +91,10 @@ capforge/                           # Package root (7 private modules, 1 CLI)
     ├── __init__.py
     └── main.py                     # Click CLI (6 commands)
 
-tests/                              # 103 tests (7 files)
+tests/                              # 183 tests (10 files)
+├── test_remote.py                  # 24 tests (Phase 8)
+├── test_audit.py                   # 34 tests (Phase 7)
+├── test_mcp.py                     # 22 tests (Phase 6)
 ├── test_acm.py                     # 30 tests
 ├── test_crypto.py                  # 14 tests
 ├── test_policy.py                  # 34 tests (Phase 4)
@@ -103,6 +106,27 @@ tests/                              # 103 tests (7 files)
 capforge_langgraph/                 # LangGraph adapter (separate package)
 ├── __init__.py
 ├── _tool_wrapper.py
+└── pyproject.toml
+
+capforge_mcp/                       # MCP adapter (separate package, Phase 6)
+├── __init__.py
+├── _tool_wrapper.py
+├── _exceptions.py
+└── pyproject.toml
+
+capforge_audit/                     # Audit logging (separate package, Phase 7)
+├── __init__.py
+├── events.py
+├── formatters.py
+├── logger.py
+└── pyproject.toml
+
+capforge_remote/                    # Remote policy distribution (Phase 8)
+├── __init__.py
+├── client.py
+├── cache.py
+├── fetcher.py
+├── exceptions.py
 └── pyproject.toml
 
 examples/                           # Production showcase (Phase 5)
@@ -248,6 +272,84 @@ Click-based CLI with 6 commands:
 
 Note: There is no `capforge check` CLI command. Runtime authorization
 (`ACM.check()`) is available via the Python SDK.
+
+### `capforge_mcp/_tool_wrapper.py` (Phase 6)
+
+ACM-protected MCP tool wrapper for the Model Context Protocol:
+
+| Function / Class | Description |
+|:-----------------|:------------|
+| `acm_protected(acm, resource, action, ...)` | Decorator wrapping MCP tool functions with ``ACM.check()`` |
+| `ACMProtectedMCP(name, acm)` | ``FastMCP`` wrapper with ACM-protected tool registration |
+
+**Integration patterns:**
+
+1. **Decorator pattern** — Works with any ``FastMCP`` instance:
+   ```python
+   from capforge_mcp import acm_protected
+   mcp = FastMCP("Server")
+   @mcp.tool()
+   @acm_protected(acm=manifest, resource="email", action="send")
+   def send_email(to: str, body: str) -> str: ...
+   ```
+
+2. **Wrapper pattern** — Uses ``ACMProtectedMCP`` for zero-boilerplate:
+   ```python
+   from capforge_mcp import ACMProtectedMCP
+   mcp = ACMProtectedMCP("Server", acm=manifest)
+   @mcp.tool(resource="email", action="send")
+   def send_email(to: str, body: str) -> str: ...
+   ```
+
+### `capforge_mcp/_exceptions.py` (Phase 6)
+
+| Exception | Description |
+|:----------|:------------|
+| `MCPPermissionError` | Raised when ACM denies an MCP tool invocation. Provides ``to_mcp_error`` property with structured error format (code -32000, data.tool, data.constraint, data.reason, data.remaining_budget). |
+
+### `capforge_audit/logger.py` (Phase 7)
+
+Production-ready audit logging for authorization decisions:
+
+| Component | Description |
+|:----------|:------------|
+| `AuditLogger` | Collects ``AuditEvent`` records and dispatches to handlers. ``store_events=True`` for in-memory inspection. |
+| `console_handler` | Built-in handler: single-line ``[ACM ALLOW] / [ACM DENY]`` to stdout |
+| `json_handler(path)` | Built-in handler: JSON Lines append to file |
+| `logging_handler(logger, level)` | Built-in handler: Python logging integration |
+| `measure()` | Context helper that times execution and dispatches to logger |
+
+### `capforge_audit/events.py` (Phase 7)
+
+| Class | Description |
+|:------|:------------|
+| `AuditEvent` | 17-field dataclass: timestamp, agent_spiffe_id, sponsor, resource, action, tool, allowed, reason, failed_constraint, execution_time_ms, remaining_budget, model, cost, session_cost, session_tokens, execution_seconds, metadata |
+
+### `capforge_audit/formatters.py` (Phase 7)
+
+| Function | Description |
+|:---------|:------------|
+| `format_console(event)` | Single-line ``[ACM ALLOW] agent=... resource=... (took=0.51ms)`` |
+| `format_json(event)` | Compact JSON Lines format for log aggregation |
+| `format_event(event)` | Multi-line block format with all fields |
+
+**Audit data flow:**
+
+```
+ACM.check(resource, action, logger=logger)
+  │
+  ├── _make_recorder(logger, acm, ...)
+  │     ├── If logger is None → no-op lambda
+  │     └── If logger provided → measure() times execution
+  │
+  ├── [evaluate checks → PolicyDecision]
+  │     └── record(decision)  ← AFTER decision, never before!
+  │           └── AuditLogger.log(...) → handlers + in-memory store
+  │
+  └── return PolicyDecision
+```
+
+---
 
 ### `capforge_langgraph/_tool_wrapper.py` (Phase 3b)
 

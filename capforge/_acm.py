@@ -304,6 +304,151 @@ class ACM:
 
         return child
 
+    # ── Remote Fetch (class methods) ────────────────────────────
+
+    @classmethod
+    def fetch(
+        cls,
+        url: str,
+        *,
+        trusted_keys: list[Any] | None = None,
+        no_cache: bool = False,
+        verify: bool = True,
+    ) -> ACM:
+        """Fetch an ACM manifest from a remote HTTP URL.
+
+        Automatically caches, verifies signatures, and supports ETag-based
+        conditional requests. Requires ``capforge-remote`` to be installed.
+
+        Parameters
+        ----------
+        url:
+            The HTTP URL to fetch the manifest from.
+        trusted_keys:
+            Optional list of trusted public keys for signature verification.
+            Each key can be a PEM file path (``str`` or ``Path``) or an
+            ``Ed25519PublicKey`` instance.
+        no_cache:
+            If True, bypass the cache and force a fresh fetch.
+        verify:
+            If True (default), verify the signature after fetching.
+
+        Returns
+        -------
+        ACM
+            The fetched and verified ACM manifest.
+
+        Example::
+
+            manifest = ACM.fetch(
+                "https://policy.company.com/acm/agent-42",
+                trusted_keys=["root.pub"],
+            )
+            manifest.check(resource="email", action="send")
+        """
+        try:
+            from capforge_remote import RemoteClient  # noqa: PLC0415
+        except ImportError:
+            raise ImportError(
+                "capforge-remote is required for ACM.fetch(). "
+                "Install it with: pip install capforge-remote"
+            ) from None
+
+        client = RemoteClient(trusted_keys=trusted_keys)
+        return client.fetch(url, no_cache=no_cache, verify=verify)
+
+    @classmethod
+    async def fetch_async(
+        cls,
+        url: str,
+        *,
+        trusted_keys: list[Any] | None = None,
+        no_cache: bool = False,
+        verify: bool = True,
+    ) -> ACM:
+        """Async fetch an ACM manifest from a remote HTTP URL.
+
+        Same as ``fetch()`` but uses async HTTP. Requires
+        ``capforge-remote`` to be installed.
+
+        Parameters
+        ----------
+        url:
+            The HTTP URL to fetch the manifest from.
+        trusted_keys:
+            Optional list of trusted public keys for signature verification.
+        no_cache:
+            If True, bypass the cache and force a fresh fetch.
+        verify:
+            If True (default), verify the signature after fetching.
+
+        Returns
+        -------
+        ACM
+            The fetched and verified ACM manifest.
+        """
+        try:
+            from capforge_remote import RemoteClient  # noqa: PLC0415
+        except ImportError:
+            raise ImportError(
+                "capforge-remote is required for ACM.fetch_async(). "
+                "Install it with: pip install capforge-remote"
+            ) from None
+
+        client = RemoteClient(trusted_keys=trusted_keys)
+        return await client.fetch_async(url, no_cache=no_cache, verify=verify)
+
+    def refresh(self) -> ACM:
+        """Re-fetch this manifest from its source URL.
+
+        The manifest must have been fetched via ``ACM.fetch()`` or
+        ``ACM.fetch_async()`` previously. Requires ``capforge-remote``
+        to be installed.
+
+        Returns
+        -------
+        ACM
+            The refreshed manifest.
+
+        Raises
+        ------
+        ValueError
+            If the manifest has no source URL (was not fetched remotely).
+        """
+        url = getattr(self, "_source_url", None)
+        if url is None:
+            raise ValueError(
+                "Cannot refresh: manifest has no source URL. "
+                "Only manifests obtained via ACM.fetch() can be refreshed."
+            )
+        try:
+            from capforge_remote import RemoteClient  # noqa: PLC0415
+        except ImportError:
+            raise ImportError(
+                "capforge-remote is required for ACM.refresh(). "
+                "Install it with: pip install capforge-remote"
+            ) from None
+
+        client = RemoteClient()
+        refreshed = client.fetch(url, no_cache=True)
+        # Copy over the internal state
+        self._model = refreshed._model
+        self._source_url = url
+        self._cache = getattr(refreshed, "_cache", None)
+        return self
+
+    def invalidate(self) -> None:
+        """Invalidate the cached version of this manifest.
+
+        The manifest must have been fetched via ``ACM.fetch()`` or
+        ``ACM.fetch_async()`` previously. The next ``check()`` will
+        re-fetch from the remote source.
+        """
+        cache = getattr(self, "_cache", None)
+        url = getattr(self, "_source_url", None)
+        if cache is not None and url is not None:
+            cache.invalidate(url)
+
     # ── Runtime Authorization Check ──────────────────────────────
 
     def check(
@@ -317,6 +462,7 @@ class ACM:
         session_tokens: int | None = None,
         model: str | None = None,
         execution_seconds: float | None = None,
+        logger: Any | None = None,
     ) -> PolicyDecision:
         """Evaluate whether an action is authorized right now.
 
@@ -342,6 +488,10 @@ class ACM:
             Model name to check against ``allowed_models``.
         execution_seconds:
             Execution time so far in seconds.
+        logger:
+            Optional ``AuditLogger`` instance. If provided, the decision
+            and all evaluation context are logged. Logging never changes
+            authorization behaviour.
 
         Returns
         -------
@@ -351,6 +501,10 @@ class ACM:
 
         Example::
 
+            from capforge_audit import AuditLogger, console_handler
+
+            logger = AuditLogger(handlers=[console_handler])
+
             result = manifest.check(
                 resource="github",
                 action="search",
@@ -359,6 +513,7 @@ class ACM:
                 session_tokens=1000,
                 tool="github.search",
                 model="gpt-5",
+                logger=logger,
             )
             if result.allowed:
                 print(f"Allowed — remaining budget: {result.remaining_budget}")
@@ -376,6 +531,7 @@ class ACM:
             session_tokens=session_tokens,
             model=model,
             execution_seconds=execution_seconds,
+            logger=logger,
         )
 
     # ── Capability Lookup ─────────────────────────────────────────

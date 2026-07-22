@@ -1,0 +1,3 @@
+capforge>=0.4
+capforge-mcp>=0.4
+mcp>=1.28,<2

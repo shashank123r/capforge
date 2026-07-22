@@ -1,0 +1,19 @@
+version: "3.9"
+
+services:
+  policy-server:
+    build:
+      context: ../..
+      dockerfile: examples/policy_server/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      CAPFORGE_DATABASE_URL: "sqlite:///data/capforge_policy.db"
+      CAPFORGE_BEARER_TOKEN: "change-me-in-production"
+      CAPFORGE_LOG_LEVEL: "info"
+    volumes:
+      - policy_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  policy_data:

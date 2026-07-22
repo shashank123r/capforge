@@ -1,0 +1,6 @@
+[2026-07-22T14:33:47Z] ALLOW spiffe://acme.org/agent/bot | email:send | 0.02ms
+[2026-07-22T14:33:47Z] ALLOW spiffe://acme.org/agent/bot | user_management:delete | 0.01ms
+[2026-07-22T14:33:47Z] DENY  spiffe://acme.org/agent/bot | email:send | tool=send_spam | constraint=disallowed_tools | 0.01ms
+[2026-07-22T14:36:15Z] ALLOW spiffe://acme.org/agent/bot | email:send | 0.02ms
+[2026-07-22T14:36:15Z] DENY  spiffe://acme.org/agent/bot | admin:shutdown | constraint=capability | 0.01ms
+[2026-07-22T14:36:15Z] DENY  spiffe://acme.org/agent/bot | email:send | constraint=max_cost_per_session | 0.01ms

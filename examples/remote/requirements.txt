@@ -1,0 +1,2 @@
+capforge>=0.4
+capforge-remote>=0.4

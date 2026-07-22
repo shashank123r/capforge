@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "capforge-mcp"
+version = "0.4.0"
+description = "MCP adapter for CapForge — ACM-controlled AI agent tool execution via the Model Context Protocol"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+keywords = ["capforge", "acm", "mcp", "agent", "authorization", "security", "model-context-protocol"]
+authors = [
+  { name = "Shashank R", email = "shashank.r2005@gmail.com" },
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+  "capforge>=0.4",
+  "mcp>=1.28,<2",
+]
+
+[tool.setuptools.packages.find]
+include = ["capforge_mcp*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
