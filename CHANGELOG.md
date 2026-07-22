@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- **Comprehensive documentation overhaul** — Reviewed and improved every
+  documentation file from the perspective of a developer discovering CapForge
+  for the first time:
+  - **README.md** — Complete rewrite with improved tagline ("Policy-as-Code SDK
+    for AI agents"), `ACM.check()` shown first in Quick Start, expanded FAQ (9
+    questions covering common questions), added "When to Use / When NOT to Use"
+    guidance, real-world use cases section, and updated test count to 103
+  - **CONTRIBUTING.md** — Complete rewrite: replaced all `acm-py`→`capforge`
+    naming, fixed git clone URL, fixed `mypy acm/`→`mypy capforge/`, added
+    adapter development instructions, fixed version references
+  - **SECURITY.md** — Complete rewrite: replaced all `acm-py`→`capforge` naming,
+    updated module paths (`acm/crypto.py`→`capforge/_crypto.py`), updated
+    supported versions from `0.1.x` to `0.4.x`/`0.5.x`, added threat model
+    table with 6 scenarios, updated reporting email and PGP key section
+  - **ARCHITECTURE.md** — Rewrite: added `_policy.py` module to module listing,
+    updated test counts to 103, added `examples/` directory structure, updated
+    "last-updated" to Phase 5, added runtime authorization flow description,
+    added CLI architecture section
+  - **ROADMAP.md** — Rewrite: current status updated to Phase 5, all
+    `acm-py`→`capforge` naming fixed, completed phases table added, phases
+    renumbered to match actual project state
+  - **DECISIONS.md** — All `acm-py`→`capforge` naming fixed throughout ADR
+    records; ADR-013 status updated to "Implemented"; ADR-006 CLI entry point
+    reference updated
+  - **README.md SPEC.md link** — Fixed: `SPECIFICATION.md`→`SPEC.md` to match
+    the actual filename in the repository
+
 ---
 
 ## [0.4.1] — 2026-07-22 — Dynamic Version Resolution

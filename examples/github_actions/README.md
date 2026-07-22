@@ -65,7 +65,7 @@ Copy `verify_acm.yml` to your repository's `.github/workflows/` directory.
 your-repo/
 ├── .github/
 │   └── workflows/
-│       └── verify-acm.yml        # ← Copy from here
+│       └── verify_acm.yml        # ← Copy from here
 ├── manifests/
 │   ├── agent-acm.json            # ACM document
 │   └── trusted-roots.pub         # Public key(s) for verification

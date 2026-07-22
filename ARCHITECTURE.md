@@ -6,6 +6,9 @@ This document describes the architecture, module design, data flow, and
 design principles of the CapForge SDK. It is a living document that evolves
 with each phase.
 
+**Current Phase:** 5 (Production Showcase)
+**Last Updated:** 2026-07-22
+
 ---
 
 ## Table of Contents
@@ -23,18 +26,21 @@ with each phase.
 
 ### 1.1 Clean Public API
 
-The SDK exposes a minimal, intuitive API. Users should be able to write:
+The SDK exposes a minimal, intuitive API:
 
 ```python
 from capforge import ACM, Capability, Constraints
 
+# Create → Sign → Save → Load → Verify → Check
 manifest = ACM.create(...)
 manifest.sign(key).save(path)
 loaded = ACM.load(path)
 loaded.verify(trusted_keys=...)
+loaded.check(resource, action, ...)
 ```
 
 Internal implementation details are hidden behind `_`-prefixed modules.
+Users import from `capforge` — never from `capforge._*`.
 
 ### 1.2 Protocol, Not Platform
 
@@ -52,6 +58,7 @@ ACM is a document format and signing protocol, not a runtime platform.
 - A capability expression model (resource:action pairs)
 - A delegation model with scope narrowing
 - A trust model with root keys and chain of custody
+- A runtime policy engine for authorization decisions
 
 ### 1.3 Extensibility Through Metadata
 
@@ -69,42 +76,62 @@ adapters (LangGraph, CrewAI, etc.) are separate packages.
 ## 2. Package Structure
 
 ```
-capforge/                          # Package root
-├── __init__.py                    # Public API — ACM, Capability, Constraints
-├── _version.py                    # Package version (private)
-├── _exceptions.py                 # Exception hierarchy (private)
-├── _model.py                      # Pydantic data models (private)
-│   # Public classes:  Capability, Constraints
-│   # Internal classes: _ACMModel, _AgentInfo
-├── _crypto.py                     # Ed25519 signing/verification (private)
-├── _validator.py                  # Temporal + delegation validation (private)
-├── _delegation.py                 # Delegation scope narrowing (private)
-├── _acm.py                        # Main ACM class (private module, public class)
-├── py.typed                       # PEP 561 type marker
+capforge/                           # Package root (7 private modules, 1 CLI)
+├── __init__.py                     # Public API exports
+├── _version.py                     # Dynamic version (importlib.metadata)
+├── _exceptions.py                  # Exception hierarchy
+├── _model.py                       # Pydantic data models
+├── _crypto.py                      # Ed25519 signing/verification
+├── _validator.py                   # Temporal + delegation validation
+├── _delegation.py                  # Delegation scope narrowing
+├── _acm.py                         # Main ACM class
+├── _policy.py                      # Runtime policy engine (Phase 4)
+├── py.typed                        # PEP 561 type marker
 └── cli/
     ├── __init__.py
-    └── main.py                    # Click CLI (6 commands)
+    └── main.py                     # Click CLI (6 commands)
 
-tests/                             # Test suite
-├── test_acm.py                    # 30 tests for the ACM class
-├── test_crypto.py                 # 14 tests for crypto functions
-├── test_validator.py              # 5 tests for validation logic
-└── test_model.py                  # 7 tests for Capability/Constraints models
+tests/                              # 103 tests (7 files)
+├── test_acm.py                     # 30 tests
+├── test_crypto.py                  # 14 tests
+├── test_policy.py                  # 34 tests (Phase 4)
+├── test_langgraph_adapter.py       # 10 tests
+├── test_model.py                   # 7 tests
+├── test_validator.py               # 5 tests
+└── test_version.py                 # 3 tests (Phase 5)
 
-spec/                              # Protocol specification
-├── acm-schema.json                # JSON Schema (Draft 2020-12)
+capforge_langgraph/                 # LangGraph adapter (separate package)
+├── __init__.py
+├── _tool_wrapper.py
+└── pyproject.toml
+
+examples/                           # Production showcase (Phase 5)
+├── langgraph/                      # LangGraph integration
+├── crewai/                         # CrewAI integration
+├── fastapi/                        # FastAPI ACM dependencies
+├── openai_agents/                  # OpenAI Agents SDK
+├── cli/                            # CLI workflow
+├── github_actions/                 # CI/CD verification
+└── policy/                         # Runtime policy engine
+
+spec/                               # Protocol specification
+├── acm-schema.json                 # JSON Schema (Draft 2020-12)
 └── examples/
     ├── valid-acm.json
     ├── minimal-acm.json
     └── expired-acm.json
+
+benchmarks/                         # Performance benchmarks
+└── acm_benchmarks.py
 ```
 
 ### Naming Convention
 
 - **Public modules:** `capforge/__init__.py` (re-exports the public API)
 - **Private modules:** All modules prefixed with `_` (e.g., `_acm.py`, `_model.py`)
-- **Public classes:** `ACM`, `Capability`, `Constraints` (exported from `__init__.py`)
-- **Internal classes:** Prefixed with `_` (e.g., `_ACMModel`, `_AgentInfo`)
+- **Public classes:** `ACM`, `Capability`, `Constraints`, `PolicyDecision`
+- **Internal classes:** Prefixed with `_` (e.g., `_ACMModel`, `_AgentInfo`,
+  `RuntimeEvaluator`, `BudgetEvaluator`)
 
 ---
 
@@ -156,7 +183,6 @@ Ed25519 cryptographic operations:
 ### `capforge/_validator.py`
 
 Business-logic validation that Pydantic cannot express:
-
 - Temporal bounds (`expires_at`, `not_before`)
 - Delegation chain SPIFFE ID validity
 
@@ -165,22 +191,21 @@ Exposes a single function: `validate(acm: _ACMModel, ...) -> None`.
 ### `capforge/_delegation.py`
 
 Delegation scope narrowing logic:
-
 - Validates child capabilities are a subset of parent capabilities
 - Builds delegation chain (parent chain + parent issuer)
 - Returns a new `_ACMModel` for the delegated document
 
 ### `capforge/_policy.py` (Phase 4)
 
-Runtime authorization engine. Turns "does this capability exist?" into
+Runtime authorization engine. Transforms "does this capability exist?" into
 "may this action execute right now?":
 
 | Component | Role |
 |:----------|:-----|
-| `RuntimeEvaluator` | Orchestrates all checks in order: temporal → capability → model → tool → execution time → cost → tokens |
+| `RuntimeEvaluator` | Orchestrates all checks: temporal → capability → model → tool → execution time → cost → tokens |
 | `BudgetEvaluator` | Evaluates cost and token limits against session budgets |
 | `ConstraintEvaluator` | Evaluates model restrictions, disallowed tools, execution timeouts |
-| `PolicyDecision` | Public dataclass with `allowed`, `reason`, `failed_constraint`, `remaining_budget` |
+| `PolicyDecision` | **Public** dataclass with `allowed`, `reason`, `failed_constraint`, `remaining_budget` |
 
 All evaluators are private. The only public interface is `ACM.check()`.
 
@@ -188,20 +213,21 @@ All evaluators are private. The only public interface is `ACM.check()`.
 
 The main `ACM` class — the public interface for all SDK operations:
 
-| Method | Description |
-|:-------|:------------|
-| `ACM.create(...)` | Factory: create a new manifest |
-| `ACM.load(source)` | Factory: load from file or dict |
-| `manifest.save(path)` | Save to file (returns JSON string) |
-| `manifest.sign(key)` | Sign with Ed25519 key |
-| `manifest.verify(...)` | Temporal + optional crypto verification |
-| `manifest.delegate(...)` | Create delegated ACM |
-| `manifest.has_capability(...)` | Check capability presence |
-| `manifest.get_capability(...)` | Get capability by resource/action |
-| `manifest.is_valid()` | Temporal validity check |
-| `manifest.is_expired()` | Expiry check |
-| `manifest.to_dict()` | Export as dictionary |
-| `manifest.to_json()` | Export as JSON string |
+| Method | Returns | Description |
+|:-------|:--------|:------------|
+| `ACM.create(...)` | `ACM` | Factory: create a new manifest |
+| `ACM.load(source)` | `ACM` | Factory: load from file or dict |
+| `manifest.sign(key)` | `ACM` | Sign with Ed25519 (PEM path or key object) |
+| `manifest.verify(trusted_keys=...)` | `None` | Temporal + optional crypto (raises on failure) |
+| `manifest.save(path)` | `str` | Save to file, returns JSON string |
+| `manifest.delegate(...)` | `ACM` | Create delegated ACM with narrowed scope |
+| `manifest.check(...)` | `PolicyDecision` | Runtime authorization decision |
+| `manifest.has_capability(r, a)` | `bool` | Check capability presence |
+| `manifest.get_capability(r, a)` | `Capability\|None` | Get capability by resource/action |
+| `manifest.is_valid()` | `bool` | Temporal validity window check |
+| `manifest.is_expired()` | `bool` | Expiry check |
+| `manifest.to_dict()` | `dict` | Export as dictionary |
+| `manifest.to_json()` | `str` | Export as pretty-printed JSON |
 
 Property accessors: `spiffe_id`, `capabilities_list`, `constraints_obj`,
 `sponsor`, `issuer`, `expires_at`, `not_before`, `delegation_chain`,
@@ -214,11 +240,14 @@ Click-based CLI with 6 commands:
 | Command | Purpose |
 |:--------|:---------|
 | `capforge keygen` | Generate Ed25519 key pair |
-| `capforge create` | Create (and optionally sign) an ACM document |
-| `capforge verify` | Verify an ACM document (temporal + optional crypto) |
+| `capforge create` | Create and optionally sign an ACM document |
+| `capforge verify` | Verify ACM (temporal + optional crypto) |
 | `capforge validate` | Temporal + structural validation only |
 | `capforge info` | Display human-readable ACM information |
-| `capforge delegate` | Create a delegated ACM with narrowed scope |
+| `capforge delegate` | Create delegated ACM with narrowed scope |
+
+Note: There is no `capforge check` CLI command. Runtime authorization
+(`ACM.check()`) is available via the Python SDK.
 
 ### `capforge_langgraph/_tool_wrapper.py` (Phase 3b)
 
@@ -226,13 +255,14 @@ ACM-controlled LangGraph tool wrapper:
 
 | Class / Function | Description |
 |:-----------------|:------------|
-| `ACMControlledTool` | Wraps a LangChain ``BaseTool`` with ACM authorization checks |
+| `ACMControlledTool` | Wraps a LangChain `BaseTool` with ACM authorization checks |
 | `wrap_tools()` | Convenience to wrap multiple tools with matching capabilities |
 
 `ACMControlledTool` overrides `invoke()`/`ainvoke()` to:
 1. Check ACM temporal validity (`is_valid()`)
 2. Check capability presence (`has_capability(resource, action)`)
-3. Delegates to the inner tool if both checks pass
+3. Check runtime constraints via `ACM.check()`
+4. Delegate to the inner tool if all checks pass
 
 The adapter uses **only the public CapForge API** (`capforge.ACM`,
 `capforge.Capability`). No private internal modules are imported.
@@ -244,10 +274,11 @@ The adapter uses **only the public CapForge API** (`capforge.ACM`,
 ### Import Paths
 
 ```python
-from capforge import ACM          # Main class
-from capforge import Capability   # Capability data model
-from capforge import Constraints  # Constraints data model
-from capforge import __version__  # Package version
+from capforge import ACM              # Main class
+from capforge import Capability       # Capability data model
+from capforge import Constraints      # Constraints data model
+from capforge import PolicyDecision   # Authorization decision result
+from capforge import __version__      # Package version
 ```
 
 ### User-Facing API Pattern
@@ -259,35 +290,22 @@ manifest = ACM.create(
     sponsor="user@org.com",
     capabilities=[Capability(resource="kb", action="read")],
     constraints=Constraints(max_cost_per_session=0.05),
-    ttl=3600,           # optional, default 3600
-    model="gpt-5",      # optional
-    provider="openai",  # optional
+    ttl=3600,
 )
 
-# Sign
-manifest.sign("my-key.pem")  # or pass Ed25519PrivateKey object
+# Sign & persist
+manifest.sign("my-key.pem").save("manifest.json")
 
-# Save
-manifest.save("manifest.json")
-
-# Load
+# Load & verify
 loaded = ACM.load("manifest.json")
+loaded.verify(trusted_keys=["root.pub"])
 
-# Verify
-loaded.verify()                                # temporal only
-loaded.verify(trusted_keys=["root.pub"])        # temporal + crypto
-
-# Delegate
-child = loaded.delegate(
-    child_spiffe_id="spiffe://org/agent/sub",
-    capabilities=[Capability(resource="kb", action="read")],
-    key="parent-key.pem",  # optional
-)
+# Runtime authorization
+result = loaded.check(resource="kb", action="read")
+print(result.allowed)  # True
 ```
 
 ### Error Handling
-
-All CapForge-specific exceptions inherit from `ACMError`:
 
 ```python
 from capforge import ACMError
@@ -299,8 +317,6 @@ except ACMExpiredError:
     print("Manifest has expired")
 except ACMSignatureError:
     print("Signature verification failed")
-except ACMError:
-    print("Other ACM error")
 ```
 
 ---
@@ -324,12 +340,9 @@ ACM.create()
 ACM instance (wraps _ACMModel)
     │
     ├── manifest.sign(key)
-    │   ├── Canonicalizes JSON (sorted keys, no whitespace, no signature)
+    │   ├── Canonicalizes JSON (sorted keys, compact, no signature field)
     │   ├── Signs with Ed25519
     │   └── Stores base64 signature in model
-    │
-    ├── manifest.save(path)
-    │   └── Writes pretty-printed JSON to file
     │
     ▼
 ACM Document (JSON file or dict)
@@ -356,15 +369,40 @@ ACM instance
     │   │   └── Delegation chain SPIFFE check
     │   │
     │   ├── [If trusted_keys provided]
-    │   │   ├── Re-canonicalize JSON
+    │   │   ├── Re-canonicalize JSON (without signature)
     │   │   ├── Verify signature against each trusted key
     │   │   └── Raise ACMSignatureError if none match
     │   │
     │   ▼
     │   Pass / Raise
+```
+
+### Runtime Authorization Flow
+
+```
+ACM.check(resource, action, **kwargs)
     │
     ▼
-    Returns None (raises on failure)
+RuntimeEvaluator.check()
+    │
+    ├── 1. Temporal check
+    │     ├── Is the ACM expired?
+    │     └── Has not_before been reached?
+    │
+    ├── 2. Capability check
+    │     └── Does (resource, action) exist in the manifest?
+    │
+    ├── 3. ConstraintEvaluator
+    │     ├── Is the model allowed?
+    │     ├── Is the tool blocked?
+    │     └── Is execution time within limits?
+    │
+    └── 4. BudgetEvaluator
+          ├── Is session cost within budget?
+          └── Are session tokens within budget?
+    │
+    ▼
+PolicyDecision(allowed, reason, failed_constraint, remaining_budget)
 ```
 
 ### Delegation Flow
@@ -378,7 +416,7 @@ ACM.delegate(child_spiffe_id, capabilities, ...)
     ├── Validate child capabilities ⊆ parent capabilities
     ├── Build delegation chain (parent chain + parent issuer)
     ├── Create child _ACMModel with narrowed scope
-    ├── [If key provided] Sign child
+    └── [If key provided] Sign child
     │
     ▼
 Child ACM (delegated, scoped, optionally signed)
@@ -408,4 +446,4 @@ See [DECISIONS.md](DECISIONS.md) for all 13 Architecture Decision Records.
 
 ---
 
-*This document was last updated for Phase 3a (CapForge SDK, 2026-07-22).*
+*This document was last updated for Phase 5 (Production Showcase, 2026-07-22).*

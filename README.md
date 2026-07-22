@@ -1,6 +1,6 @@
 # CapForge
 
-**Agent Capability Manifest (ACM) SDK — a standard for binding AI agent identity to authorized capabilities.**
+**Policy-as-Code SDK for AI agents — signed capability manifests with runtime authorization.**
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue)](pyproject.toml)
@@ -8,77 +8,77 @@
 [![Mypy](https://img.shields.io/badge/type_checker-mypy--strict-blue)](pyproject.toml)
 [![CI](https://img.shields.io/badge/CI-GitHub_Actions-green)](.github/workflows/ci.yml)
 
-**Version:** 0.5.0 | **Phase:** 5 (Production Showcase) ✅ | **Status:** Alpha
+**Version:** 0.5.0 | **Status:** Alpha
 
-> CapForge is the **OAuth for AI agents** — a standard way for agents to
-> declare who they are, what they're allowed to do, who is responsible for
-> them, and what limits they operate within.
+> CapForge lets you wrap any AI agent tool with a signed, expiring
+> permission slip. Before every tool invocation, the agent must present a
+> cryptographically verifiable manifest declaring who it is, what it's
+> allowed to do, and what limits it operates within.
 
 ```bash
 pip install capforge
-capforge keygen --output my-key
-capforge create --spiffe-id spiffe://org/agent/bot --sponsor user@org.com \
-                --capability knowledge_base:read --key-file my-key.pem
 ```
 
 ```python
 from capforge import ACM, Capability, Constraints
 
+# Create a signed permission slip for your agent
 manifest = ACM.create(
-    spiffe_id="spiffe://org/agent/bot",
-    sponsor="user@org.com",
-    capabilities=[Capability(resource="kb", action="read")],
+    spiffe_id="spiffe://org/agent/support-bot",
+    sponsor="alice@org.com",
+    capabilities=[Capability(resource="knowledge_base", action="read")],
 )
-manifest.sign("my-key.pem").save("manifest.json")
+manifest.sign("my-key.pem")
 
-loaded = ACM.load("manifest.json")
-loaded.verify(trusted_keys=["my-key.pub"])
+# At runtime: may this agent execute this action right now?
+result = manifest.check(resource="knowledge_base", action="read")
+print(result.allowed)   # True
+print(result.reason)    # "Action authorized"
 ```
+
+No framework dependencies. No external services. Works with LangGraph, CrewAI,
+OpenAI Agents SDK, FastAPI, or any custom agent runtime.
 
 ---
 
 ## Why CapForge?
 
-When an AI agent executes in production, there is no standard way to answer:
+When you give an AI agent a tool — a database query, an API call, a shell
+command — how do you know the agent won't use it beyond what you intended?
 
-- **Who is this agent?** (identity)
-- **What is it allowed to do?** (authorization scope)
-- **Who is responsible for its actions?** (accountability)
-- **What are its limits?** (constraints)
-- **Can I verify this cryptographically?** (integrity)
+Today, teams solve this ad-hoc: hardcoded API keys, fragile conditionals
+scattered across tool code, and manual review that doesn't scale.
 
-Teams today solve this ad-hoc: hardcoded API keys, custom middleware, manual
-review. This doesn't scale to multi-agent, cross-organization, or regulated
-environments. CapForge fills this gap with the **Agent Capability Manifest
-(ACM)** — a lightweight, verifiable authorization document format.
+**CapForge answers five questions that every production agent deployment needs:**
 
-### Design Philosophy
+| Question | How CapForge Answers |
+|:---------|:---------------------|
+| Who is this agent? | Cryptographically signed identity (SPIFFE ID) |
+| What is it allowed to do? | Resource:action capability pairs |
+| Who is responsible? | Human sponsor field |
+| What are its limits? | Constraints (cost, tokens, models, tools, time) |
+| Can I verify this? | Ed25519 signature + canonical JSON |
 
-- **Minimal** — Defines only what existing standards (SPIFFE, OPA, RATS, OTel)
-  do not cover.
-- **Composable** — Composes with existing infrastructure rather than replacing it.
-- **Verifiable** — Every ACM document is cryptographically signed via Ed25519.
-- **Scopable** — Delegation chains can only narrow scope, never expand it.
-- **Framework-agnostic** — Works with LangGraph, CrewAI, AutoGen, or custom agents.
+### When should you use CapForge?
 
----
+- You're deploying **multi-agent systems** in production
+- Multiple teams build agents that access **shared infrastructure**
+- You need **audit trails** for agent actions
+- Your agents interact across **organizational boundaries**
+- You operate in **regulated environments** (fintech, healthcare, government)
 
-## Documentation
+### When should you NOT use CapForge?
 
-| Document | Purpose |
-|:---------|:--------|
-| **[SPECIFICATION.md](SPECIFICATION.md)** | ACM protocol specification v1.0 (canonical) |
-| **[SPEC.md](SPEC.md)** | Protocol specification (alias) |
-| **[ARCHITECTURE.md](ARCHITECTURE.md)** | Module design, data flow, design principles |
-| **[DECISIONS.md](DECISIONS.md)** | 13 Architecture Decision Records |
-| **[ROADMAP.md](ROADMAP.md)** | Phased milestones through standardization |
-| **[CHANGELOG.md](CHANGELOG.md)** | Version history (v0.1.0 → v0.5.0) |
-| **[SECURITY.md](SECURITY.md)** | Security policy and vulnerability reporting |
-| **[CONTRIBUTING.md](CONTRIBUTING.md)** | Contribution guidelines |
+- **Single-agent, no-tool setup** — You don't need capability manifests for a
+  chatbot that summarises notes
+- **Simple API key scoping** — If a single static key is good enough, it's
+  simpler
+- **Early prototyping** — ACM shines at production scale, not during rapid
+  iteration
 
 ---
 
-## Quick Start
+## Quick Start (under 5 minutes)
 
 ### 1. Install
 
@@ -86,55 +86,67 @@ environments. CapForge fills this gap with the **Agent Capability Manifest
 pip install capforge
 ```
 
-### 2. Generate a signing key
+### 2. Create a manifest and check authorization
+
+```python
+from capforge import ACM, Capability, Constraints
+
+# This is the core value of CapForge — runtime authorization decisions
+manifest = ACM.create(
+    spiffe_id="spiffe://acme-corp.com/agent/support-bot",
+    sponsor="alice@acme-corp.com",
+    capabilities=[
+        Capability(resource="knowledge_base", action="read"),
+        Capability(resource="tickets", action="read"),
+    ],
+    constraints=Constraints(max_cost_per_session=0.05),
+)
+
+# Before every tool call: may this action execute?
+result = manifest.check(resource="knowledge_base", action="read")
+if result.allowed:
+    print("✅ Authorized — executing tool")
+    print(f"   Remaining budget: ${result.remaining_budget['cost']:.2f}")
+else:
+    print(f"❌ Denied: {result.reason}")
+    print(f"   Failed constraint: {result.failed_constraint}")
+```
+
+### 3. Cryptographically sign and persist
 
 ```bash
 capforge keygen --output ./my-agent-key
-# -> Private key: my-agent-key.pem
-# -> Public key:  my-agent-key.pub
 ```
 
-### 3. Create and sign an ACM document
+```python
+# Sign
+manifest.sign("./my-agent-key.pem")
+manifest.save("manifest.json")
 
-```bash
-capforge create \
-  --spiffe-id spiffe://acme-corp.com/agent/support-bot \
-  --sponsor alice@acme-corp.com \
-  --capability knowledge_base:read \
-  --capability tickets:read \
-  --capability tickets:write \
-  --constraint max_cost_per_session=0.05 \
-  --constraint disallowed_tools=delete_user \
-  --key-file ./my-agent-key.pem \
-  --output manifest.json
+# Later: load and verify
+loaded = ACM.load("manifest.json")
+loaded.verify(trusted_keys=["./my-agent-key.pub"])
+print(f"Agent: {loaded.spiffe_id}")    # spiffe://acme-corp.com/agent/support-bot
+print(f"Valid: {loaded.is_valid()}")   # True
 ```
 
-### 4. Verify the signed document
+### 4. Delegate scope to a sub-agent
 
-```bash
-capforge verify manifest.json --trusted-roots my-agent-key.pub
-# -> Verification PASSED (signature valid)
-# -> Agent:       spiffe://acme-corp.com/agent/support-bot
-# -> Sponsor:     alice@acme-corp.com
-# -> Capabilities: 3
-# -> Expires at:  2026-07-22T12:00:00+00:00
-```
-
-### 5. Delegate scope to a sub-agent
-
-```bash
-capforge delegate \
-  --parent manifest.json \
-  --child-spiffe-id spiffe://acme-corp.com/agent/search-worker \
-  --capability knowledge_base:read \
-  --output delegated.json
+```python
+child = manifest.delegate(
+    child_spiffe_id="spiffe://acme-corp.com/agent/search-worker",
+    capabilities=[Capability(resource="knowledge_base", action="read")],
+    key="./my-agent-key.pem",
+)
+child.save("delegated.json")
+# Child can only read — cannot write tickets or escalate scope
 ```
 
 ---
 
 ## Framework Integrations
 
-CapForge provides tools to protect agent execution across multiple AI frameworks.
+CapForge provides tools to protect agent execution across popular frameworks.
 
 ### LangGraph
 
@@ -145,52 +157,51 @@ from capforge_langgraph import ACMControlledTool, wrap_tools
 
 wrapped = ACMControlledTool(
     tool=search_kb,
-    acm=acm,
+    acm=manifest,
     resource="knowledge_base",
     action="read",
 )
-# Every call checks ACM validity + capability
 result = wrapped.invoke({"query": "ACM protocol"})
+# → ACM.check() runs before every invocation
 ```
 
-Full example: [`examples/langgraph/`](examples/langgraph/)
+📖 [`examples/langgraph/`](examples/langgraph/) — runnable example
 
 ### CrewAI
 
 Wrap CrewAI tools with ACM authorization:
 
 ```python
-from capforge import ACM
 from examples.crewai.acm_controlled_crew import ACMControlledCrewTool
 
 safe_tool = ACMControlledCrewTool(
     tool=SearchKnowledgeBase(),
-    acm=acm,
+    acm=manifest,
     resource="knowledge_base",
     action="read",
 )
 result = safe_tool(query="ACM protocol")
 ```
 
-Full example: [`examples/crewai/`](examples/crewai/)
+📖 [`examples/crewai/`](examples/crewai/) — runnable example
 
 ### FastAPI
 
-Protect API endpoints with ACM dependencies:
+Protect API endpoints with ACM dependency injection:
 
 ```python
 from fastapi import Depends
-from typing import Annotated
 
 @app.get("/agents/{agent_id}")
 async def get_agent(
     agent_id: str,
     acm: Annotated[ACM, Depends(require_capability("agent", "read"))],
 ):
+    """Returns agent info only if the request carries a valid ACM."""
     return {"agent_id": agent_id, "authorized_by": acm.sponsor}
 ```
 
-Full example: [`examples/fastapi/`](examples/fastapi/)
+📖 [`examples/fastapi/`](examples/fastapi/) — runnable server + curl test commands
 
 ### OpenAI Agents SDK
 
@@ -199,114 +210,147 @@ Wrap function tools with ACM checks:
 ```python
 class ACMControlledFunctionTool:
     def __call__(self, *args, **kwargs):
-        if not self.acm.check(self.resource, self.action).allowed:
-            raise PermissionError("ACM denied")
+        result = self.acm.check(self.resource, self.action)
+        if not result.allowed:
+            raise PermissionError(f"ACM denied: {result.reason}")
         return self.fn(*args, **kwargs)
 ```
 
-Full example: [`examples/openai_agents/`](examples/openai_agents/)
-
----
-
-## Python SDK
-
-```python
-from capforge import ACM, Capability, Constraints
-from datetime import UTC, datetime, timedelta
-
-# Create a new manifest
-manifest = ACM.create(
-    spiffe_id="spiffe://org/agent/my-bot",
-    sponsor="dev@org.com",
-    capabilities=[Capability(resource="kb", action="read")],
-    constraints=Constraints(max_cost_per_session=0.05),
-    issuer="spiffe://org/user/dev",
-)
-
-# Sign it
-manifest.sign("my-key.pem")
-
-# Save to file
-manifest.save("manifest.json")
-
-# Load and verify
-loaded = ACM.load("manifest.json")
-loaded.verify(trusted_keys=["my-key.pub"])
-print(f"Valid: {loaded.is_valid()}")
-print(f"Agent: {loaded.spiffe_id}")
-
-# Check capabilities
-if loaded.has_capability("kb", "read"):
-    print("Agent can read the knowledge base")
-
-# Delegate scope
-child = loaded.delegate(
-    child_spiffe_id="spiffe://org/agent/sub-worker",
-    capabilities=[Capability(resource="kb", action="read")],
-    key="my-key.pem",
-)
-child.save("delegated.json")
-```
-
-### SDK Reference
-
-| Method | Description |
-|:-------|:------------|
-| `ACM.create(spiffe_id, sponsor, capabilities, ...)` | Create a new manifest |
-| `ACM.load(source)` | Load from file or dict |
-| `manifest.save(path)` | Save to file (returns JSON string) |
-| `manifest.sign(key)` | Sign with Ed25519 key (PEM path or key object) |
-| `manifest.verify(trusted_keys=...)` | Verify temporal validity + optional signature |
-| `manifest.delegate(child_id, caps, ...)` | Create delegated manifest with narrowed scope |
-| `manifest.check(resource, action, ...)` | Runtime authorization decision |
-| `manifest.has_capability(resource, action)` | Check if a capability exists |
-| `manifest.get_capability(resource, action)` | Get a capability by resource and action |
-| `manifest.is_valid()` | Check if within temporal validity window |
-| `manifest.to_dict()` | Export as dictionary |
-| `manifest.to_json()` | Export as JSON string |
+📖 [`examples/openai_agents/`](examples/openai_agents/) — runnable example
 
 ---
 
 ## CLI Reference
 
+```bash
+capforge --help
+capforge --version
+```
+
 | Command | Description |
 |:--------|:------------|
-| `capforge keygen --output <prefix>` | Generate Ed25519 key pair |
-| `capforge create --spiffe-id --sponsor --capability ...` | Create and optionally sign an ACM |
-| `capforge verify <file> --trusted-roots <pubkey>` | Verify ACM (temporal + crypto) |
-| `capforge validate <file>` | Validate ACM (temporal + structural only) |
-| `capforge info <file>` | Display human-readable ACM info |
-| `capforge delegate --parent --child-spiffe-id --capability` | Create delegated ACM |
-| `capforge --help` | Show help |
-| `capforge --version` | Show version |
+| `capforge keygen --output <prefix>` | Generate an Ed25519 key pair (`.pem` + `.pub`) |
+| `capforge create` | Create and sign an ACM document |
+| `capforge verify <file> --trusted-roots <pubkey>` | Verify temporal validity + cryptographic signature |
+| `capforge validate <file>` | Validate temporal + structural correctness (no crypto) |
+| `capforge info <file>` | Display human-readable ACM information |
+| `capforge delegate` | Create a delegated ACM with narrowed scope |
 
-Full CLI workflow: [`examples/cli/`](examples/cli/)
+### CLI Example
+
+```bash
+# Generate keys
+capforge keygen --output ./my-key
+
+# Create and sign a manifest
+capforge create \
+  --spiffe-id spiffe://acme-corp.com/agent/support-bot \
+  --sponsor alice@acme-corp.com \
+  --capability knowledge_base:read \
+  --capability tickets:read \
+  --constraint max_cost_per_session=0.05 \
+  --key-file ./my-key.pem \
+  --output manifest.json
+
+# Verify
+capforge verify manifest.json --trusted-roots ./my-key.pub
+# → Verification PASSED (signature valid)
+# → Agent:   spiffe://acme-corp.com/agent/support-bot
+# → Sponsor: alice@acme-corp.com
+```
+
+📖 [`examples/cli/`](examples/cli/) — full end-to-end CLI workflow
+
+---
+
+## Python SDK API
+
+```python
+from capforge import ACM, Capability, Constraints, PolicyDecision
+
+# Create
+manifest = ACM.create(
+    spiffe_id="spiffe://org/agent/bot",
+    sponsor="user@org.com",
+    capabilities=[Capability(resource="kb", action="read")],
+    constraints=Constraints(max_cost_per_session=0.05),
+    ttl=3600,
+)
+
+# Sign & persist
+manifest.sign("key.pem")
+manifest.save("manifest.json")
+
+# Load & verify
+loaded = ACM.load("manifest.json")
+loaded.verify(trusted_keys=["key.pub"])
+
+# Runtime authorization
+result: PolicyDecision = loaded.check(
+    resource="kb", action="read",
+    cost=0.01, session_cost=0.03,
+    model="gpt-5",
+)
+print(result.allowed, result.reason, result.remaining_budget)
+
+# Delegate scope
+child = loaded.delegate(
+    child_spiffe_id="spiffe://org/agent/sub",
+    capabilities=[Capability(resource="kb", action="read")],
+)
+```
+
+### Full Method Reference
+
+| Method | Returns | Description |
+|:-------|:--------|:------------|
+| `ACM.create(...)` | `ACM` | Factory: create a new manifest |
+| `ACM.load(source)` | `ACM` | Factory: load from file path or dict |
+| `manifest.sign(key)` | `ACM` | Sign with Ed25519 (PEM path or key object) |
+| `manifest.verify(trusted_keys=...)` | `None` | Temporal + optional crypto verification (raises on failure) |
+| `manifest.save(path)` | `str` | Save JSON to file, returns JSON string |
+| `manifest.check(...)` | `PolicyDecision` | Runtime authorization decision |
+| `manifest.delegate(...)` | `ACM` | Create delegated ACM with narrowed scope |
+| `manifest.has_capability(r, a)` | `bool` | Check if capability exists |
+| `manifest.get_capability(r, a)` | `Capability\|None` | Get capability by resource/action |
+| `manifest.is_valid()` | `bool` | Check temporal validity window |
+| `manifest.to_dict()` | `dict` | Export as dictionary |
+| `manifest.to_json()` | `str` | Export as pretty-printed JSON |
+
+### Error Handling
+
+```python
+from capforge import ACMError
+from capforge._exceptions import ACMExpiredError, ACMSignatureError
+
+try:
+    manifest.verify(trusted_keys=["root.pub"])
+except ACMExpiredError:
+    print("Manifest has expired — renew it")
+except ACMSignatureError:
+    print("Signature invalid — tampered or wrong key")
+except ACMError:
+    print("Other ACM error")
+```
 
 ---
 
 ## Runtime Policy Engine
 
-CapForge includes a runtime authorization engine that evaluates "may this
-action execute right now?" — not just "does this capability exist?".
+Beyond simple capability lookup, `ACM.check()` evaluates whether an action
+is authorized *right now* considering:
+
+| Check | Field | Example |
+|:------|:------|:--------|
+| Temporal validity | `expires_at`, `not_before` | Block expired manifests |
+| Capability presence | `resource:action` | Is `knowledge_base:read` granted? |
+| Cost budget | `max_cost_per_session` | Limit spend per session |
+| Token budget | `max_tokens_per_session` | Limit LLM token usage |
+| Model restriction | `allowed_models` | Only allow specific models |
+| Blocked tools | `disallowed_tools` | Forbid dangerous operations |
+| Execution timeout | `max_execution_seconds` | Prevent runaway agents |
 
 ```python
-from capforge import ACM, Capability, Constraints
-
-manifest = ACM.create(
-    spiffe_id="spiffe://org/agent/bot",
-    sponsor="user@org.com",
-    capabilities=[Capability(resource="github", action="search")],
-    constraints=Constraints(
-        max_cost_per_session=0.50,
-        max_tokens_per_session=100_000,
-        allowed_models=["gpt-5"],
-        disallowed_tools=["delete_repo"],
-        max_execution_seconds=300,
-    ),
-    ttl=3600,
-)
-
-# Authorized action
 result = manifest.check(
     resource="github", action="search",
     tool="search_code", cost=0.02,
@@ -315,16 +359,12 @@ result = manifest.check(
 )
 
 if result.allowed:
-    print(f"Allowed. Remaining budget: {result.remaining_budget}")
+    print(f"✅ Allowed. Budget remaining: ${result.remaining_budget['cost']:.2f}")
 else:
-    print(f"Denied: {result.reason} (constraint: {result.failed_constraint})")
-
-# Unauthorized action
-result = manifest.check(resource="github", action="delete_repo")
-print(result.allowed)  # False
+    print(f"❌ Denied: {result.reason} (constraint: {result.failed_constraint})")
 ```
 
-Full example: [`examples/policy/`](examples/policy/)
+📖 [`examples/policy/`](examples/policy/) — 7 scenarios with expected output
 
 ---
 
@@ -334,142 +374,175 @@ Verify ACM documents as a deployment gate in GitHub Actions:
 
 ```yaml
 - name: Verify ACM signature
-  run: |
-    capforge verify manifests/agent-acm.json \
-      --trusted-roots manifests/trusted-roots.pub
+  run: capforge verify manifests/agent-acm.json --trusted-roots manifests/trusted-roots.pub
 
-- name: Check required capabilities
-  run: |
-    python -c "from capforge import ACM; m = ACM.load('manifest.json'); ...
+- name: Check capabilities
+  run: python -c "
+from capforge import ACM;
+m = ACM.load('manifest.json');
+m.check('knowledge_base', 'read')
+print('✅ All checks passed')
+"
 ```
 
-Full workflow: [`examples/github_actions/`](examples/github_actions/)
+📖 [`examples/github_actions/`](examples/github_actions/) — full workflow
 
 ---
 
 ## Benchmarks
 
-Core operation performance at varying manifest sizes:
+Core operation performance at varying manifest sizes (100 iterations each):
 
 | Operation | n=1 | n=10 | n=100 | n=1000 |
 |:----------|:---:|:----:|:-----:|:------:|
 | Manifest load | ~5 us | ~10 us | ~57 us | ~837 us |
 | Signature verify | ~147 us | ~173 us | ~307 us | ~1838 us |
-| ACM.check() | ~3 us | ~3 us | ~3 us | ~3 us |
+| `ACM.check()` | ~3 us | ~3 us | ~3 us | ~3 us |
 | Delegation | ~80 us | ~81 us | ~89 us | ~160 us |
 
-Run benchmarks: `python benchmarks/acm_benchmarks.py`
+Run locally: `python benchmarks/acm_benchmarks.py`
 
 ---
 
-## Features
+## FAQ
 
-| Feature | Status |
-|:--------|:-------|
-| Protocol specification (ACM v1.0) | ✅ |
-| JSON Schema (Draft 2020-12) | ✅ |
-| Ed25519 cryptographic signing | ✅ |
-| Canonical JSON serialization | ✅ |
-| Temporal validation (expiry, not-before) | ✅ |
-| Delegation with scope narrowing | ✅ |
-| `ACM.create()` factory | ✅ |
-| `ACM.load()` from file or dict | ✅ |
-| `manifest.save()` to file | ✅ |
-| `manifest.sign()` with key or PEM path | ✅ |
-| `manifest.verify()` temporal + crypto | ✅ |
-| `manifest.delegate()` scope narrowing | ✅ |
-| Capability lookup (`has_capability`, `get_capability`) | ✅ |
-| Constraint access (`constraints_obj` property) | ✅ |
-| Click CLI (6 commands) | ✅ |
-| Core test suite (56 tests) | ✅ |
-| ruff + mypy --strict | ✅ |
-| CI pipeline (GitHub Actions) | ✅ |
-| **LangGraph adapter** (`capforge_langgraph`) | ✅ |
-| `ACMControlledTool` — ACM-checked tool wrapper | ✅ |
-| `wrap_tools()` — multi-tool wrapper | ✅ |
-| Adapter tests (10 tests) | ✅ |
-| **Runtime policy engine** (`ACM.check()`) | ✅ |
-| `PolicyDecision` structured result | ✅ |
-| Cost budget evaluation | ✅ |
-| Token budget evaluation | ✅ |
-| Model restriction checking | ✅ |
-| Blocked tool checking | ✅ |
-| Execution timeout checking | ✅ |
-| Policy tests (34 tests) | ✅ |
-| **CrewAI example** | ✅ |
-| **FastAPI example** | ✅ |
-| **OpenAI Agents SDK example** | ✅ |
-| **CLI workflow example** | ✅ |
-| **GitHub Actions CI example** | ✅ |
-| **Performance benchmarks** | ✅ |
+### What problem does CapForge solve?
+
+When an AI agent calls a tool in production, there is no standard way to
+verify the agent is authorized to make that call. CapForge provides a
+lightweight, cryptographically verifiable "permission slip" that agents must
+present before executing tools.
+
+### How is it different from RBAC / IAM?
+
+IAM systems (AWS IAM, Kubernetes RBAC) control human or service access to
+resources. CapForge controls **AI agent** access to **tools and functions**
+within an agent runtime — a problem IAM systems don't address. ACM is
+complementary: you can use IAM for infrastructure access and ACM for agent
+tool authorization.
+
+### How does it work with MCP (Model Context Protocol)?
+
+MCP defines how agents connect to external tools and data sources. ACM defines
+what each agent is allowed to do with those connections. An MCP server can
+require an ACM before executing a tool — the MCP handshake conveys identity,
+the ACM conveys authorization scope.
+
+### How does it work with LangGraph?
+
+CapForge's LangGraph adapter (`capforge-langgraph`) wraps LangChain tools with
+`ACM.check()` calls. Every `tool.invoke()` first verifies the ACM is valid,
+the capability is granted, and all constraints are met — before the inner tool
+executes.
+
+### How does signing work?
+
+CapForge uses **Ed25519** (Curve25519) for signing. Before signing, the ACM
+document is canonicalized (sorted keys, compact JSON, `signature` field
+removed). The canonical bytes are signed, and the base64 signature is stored
+in the `signature` field. Verification re-canonicalizes and checks the
+signature against trusted public keys.
+
+### What happens when a manifest expires?
+
+The agent can no longer execute authorized actions. The `ACM.check()` method
+returns `PolicyDecision(allowed=False, reason="ACM manifest is expired")`.
+You must issue a new ACM with a fresh `expires_at`. Short-lived ACMs (TTL of
+hours) are recommended for production.
+
+### Can I revoke a manifest before it expires?
+
+Not directly — ACMs are self-contained documents with no central authority.
+Revocation is handled by:
+1. **Short TTLs** — Manifests expire quickly (hours, not days)
+2. **Revocation lists** — Maintain an external list of revoked signature keys
+3. **Key rotation** — Rotate trusted root keys, making old signatures invalid
+
+### What does a manifest look like?
+
+```json
+{
+  "acm_version": "1.0",
+  "agent": {
+    "spiffe_id": "spiffe://acme-corp.com/agent/support-bot"
+  },
+  "human_sponsor": "alice@acme-corp.com",
+  "capabilities": [
+    {"resource": "knowledge_base", "action": "read"},
+    {"resource": "tickets", "action": "write",
+     "constraints": {"status": "resolved_only"}}
+  ],
+  "issuer": "spiffe://acme-corp.com/user/alice",
+  "expires_at": "2026-08-22T00:00:00Z",
+  "signature": "base64_encoded_signature..."
+}
+```
+
+Full specification: [`SPECIFICATION.md`](SPECIFICATION.md)
+
+---
+
+## Documentation
+
+| Document | Purpose |
+|:---------|:--------|
+| **[SPECIFICATION.md](SPECIFICATION.md)** | ACM protocol specification v1.0 (canonical) |
+| **[SPEC.md](SPEC.md)** | Protocol specification (alias) |
+| **[ARCHITECTURE.md](ARCHITECTURE.md)** | Module design, data flow, design principles |
+| **[DECISIONS.md](DECISIONS.md)** | Architecture Decision Records |
+| **[ROADMAP.md](ROADMAP.md)** | Phased milestones through standardization |
+| **[CHANGELOG.md](CHANGELOG.md)** | Version history (v0.1.0 → v0.5.0) |
+| **[SECURITY.md](SECURITY.md)** | Security policy and vulnerability reporting |
+| **[CONTRIBUTING.md](CONTRIBUTING.md)** | Contribution guidelines |
 
 ---
 
 ## Project Structure
 
 ```
-capforge/
-├── __init__.py              # Public API exports
-├── _acm.py                  # ACM class (create, load, sign, verify, delegate)
-├── _model.py                # Pydantic models (Capability, Constraints)
-├── _crypto.py               # Ed25519 signing/verification
-├── _policy.py               # Runtime policy engine
-├── _validator.py            # Temporal + delegation validation
-├── _delegation.py           # Delegation scope narrowing
-├── _exceptions.py           # Exception hierarchy
-├── _version.py              # Package version
-├── py.typed                 # PEP 561 type marker
+capforge/                       # Core SDK (zero framework dependencies)
+├── __init__.py                 # Public API: ACM, Capability, Constraints
+├── _acm.py                     # Main ACM class
+├── _model.py                   # Pydantic data models
+├── _crypto.py                  # Ed25519 signing/verification
+├── _policy.py                  # Runtime policy engine (ACM.check())
+├── _validator.py               # Temporal + delegation validation
+├── _delegation.py              # Delegation scope narrowing
+├── _exceptions.py              # Exception hierarchy
+├── _version.py                 # Package version (dynamic)
+├── py.typed                    # PEP 561 type marker
 └── cli/
     ├── __init__.py
-    └── main.py              # Click CLI (6 commands)
+    └── main.py                 # Click CLI (6 commands)
 
-tests/                       # 100 tests total
-├── test_acm.py              # 30 tests
-├── test_crypto.py           # 14 tests
-├── test_validator.py        # 5 tests
-├── test_model.py            # 7 tests
-├── test_policy.py           # 34 tests
-└── test_langgraph_adapter.py # 10 tests
+tests/                          # 103 tests
+├── test_acm.py                 # 30 tests
+├── test_crypto.py              # 14 tests
+├── test_policy.py              # 34 tests
+├── test_langgraph_adapter.py   # 10 tests
+├── test_model.py               # 7 tests
+├── test_validator.py           # 5 tests
+└── test_version.py             # 3 tests
 
-capforge_langgraph/          # LangGraph adapter (separate package)
+capforge_langgraph/             # LangGraph adapter (separate package)
 ├── __init__.py
 ├── _tool_wrapper.py
 └── pyproject.toml
 
-examples/                    # Production showcase
-├── langgraph/               # LangGraph integration
-│   ├── basic_acm_agent.py
-│   ├── README.md
-│   └── requirements.txt
-├── crewai/                  # CrewAI integration
-│   ├── acm_controlled_crew.py
-│   ├── README.md
-│   └── requirements.txt
-├── fastapi/                 # FastAPI + ACM dependencies
-│   ├── acm_protected_api.py
-│   ├── README.md
-│   └── requirements.txt
-├── openai_agents/           # OpenAI Agents SDK integration
-│   ├── acm_controlled_agent.py
-│   ├── README.md
-│   └── requirements.txt
-├── cli/                     # CLI workflow
-│   ├── run_cli_examples.sh
-│   └── README.md
-├── github_actions/          # CI/CD verification
-│   ├── verify_acm.yml
-│   └── README.md
-└── policy/                  # Runtime policy engine
-    ├── runtime_checks.py
-    ├── README.md
-    └── requirements.txt
+examples/                       # Production showcase
+├── langgraph/                  # LangGraph integration
+├── crewai/                     # CrewAI integration
+├── fastapi/                    # FastAPI + ACM dependencies
+├── openai_agents/              # OpenAI Agents SDK integration
+├── cli/                        # CLI workflow
+├── github_actions/             # CI/CD verification
+└── policy/                     # Runtime policy engine
 
-benchmarks/
-├── acm_benchmarks.py        # Performance benchmarks
-└── README.md
+benchmarks/                     # Performance benchmarks
+└── acm_benchmarks.py
 
-spec/
-├── acm-schema.json           # JSON Schema (Draft 2020-12)
+spec/                           # Protocol specification
+├── acm-schema.json             # JSON Schema (Draft 2020-12)
 └── examples/
     ├── valid-acm.json
     ├── minimal-acm.json
@@ -488,16 +561,14 @@ spec/
 | Ed25519 cryptography | ✅ 100% |
 | Temporal validation | ✅ 100% |
 | Delegation chain | ✅ 100% |
-| Public API (`ACM.create`, `.sign`, `.verify`, etc.) | ✅ 100% |
+| Public API (ACM class) | ✅ 100% |
 | Click CLI (6 commands) | ✅ 100% |
-| Test suite (100 tests) | ✅ 100% |
+| Test suite (103 tests) | ✅ 100% |
 | ruff + mypy strict | ✅ 100% |
 | CI pipeline | ✅ 100% |
 | LangGraph adapter | ✅ 100% |
 | Runtime policy engine | ✅ 100% |
-| Framework examples (CrewAI, FastAPI, OpenAI) | ✅ 100% |
-| CLI workflow example | ✅ 100% |
-| GitHub Actions CI example | ✅ 100% |
+| Framework examples (4 frameworks) | ✅ 100% |
 | Performance benchmarks | ✅ 100% |
 
 ---
@@ -505,23 +576,26 @@ spec/
 ## Roadmap
 
 ```
-Phase 1 ─── Foundation + Specification               ✓  (v0.1.0)
-Phase 2 ─── Cryptography + CLI Enhancement            ✓  (v0.2.0)
-Phase 3a ── CapForge SDK                              ✓  (v0.3.0)
-Phase 3b ── LangGraph adapter                         ✓
-Phase 4 ─── Runtime Policy Engine                     ✓  (v0.4.0)
-Phase 5 ─── Production Showcase                       ✓  (v0.5.0)  ← You are here
-Phase 6 ─── Standardization                           ⬜
+Phase 1 ─── Foundation + Specification              ✓  (v0.1.0)
+Phase 2 ─── Cryptography + CLI Enhancement           ✓  (v0.2.0)
+Phase 3a ─ CapForge SDK                             ✓  (v0.3.0)
+Phase 3b ─ LangGraph adapter                        ✓
+Phase 4 ─── Runtime Policy Engine                    ✓  (v0.4.0)
+Phase 5 ─── Production Showcase                     ✓  (v0.5.0)  ← You are here
+Phase 6 ─── Standardization + Ecosystem              ⬜
 ```
+
+See [ROADMAP.md](ROADMAP.md) for details on upcoming phases.
 
 ---
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding standards,
+and pull request process.
 
-- **Report bugs:** GitHub Issues
-- **Discuss ideas:** GitHub Discussions
+- **Report bugs:** [GitHub Issues](https://github.com/shashank123r/capforge/issues)
+- **Discuss ideas:** [GitHub Discussions](https://github.com/shashank123r/capforge/discussions)
 - **Security vulnerabilities:** See [SECURITY.md](SECURITY.md)
 
 ---
@@ -532,4 +606,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ---
 
-*Built for the AI agent ecosystem.*
+*Built for the AI agent ecosystem. Not another chatbot. Not another agent
+framework. Infrastructure for agent authorization.*

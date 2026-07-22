@@ -1,6 +1,6 @@
 # Security Policy
 
-**acm-py — Agent Capability Manifest**
+**CapForge — Agent Capability Manifest (ACM) SDK**
 
 ---
 
@@ -8,18 +8,22 @@
 
 | Version | Supported |
 |:--------|:----------|
-| 0.1.x   | ✅ (active development) |
+| 0.4.x   | ✅ Security fixes |
+| 0.5.x   | ✅ Active development |
+
+Older versions (0.1.x–0.3.x) are not supported. Please upgrade to the latest
+release.
 
 ---
 
 ## Reporting a Vulnerability
 
-The ACM protocol handles cryptographic identity and authorization for AI agents.
+CapForge handles cryptographic identity and authorization for AI agents.
 Security vulnerabilities must be taken seriously.
 
 **Do NOT file a public GitHub issue for security vulnerabilities.**
 
-Instead, report them privately by emailing **security@acm-py.dev**.
+Instead, report them privately by emailing **shashank.r2005@gmail.com**.
 
 You should receive a response within 48 hours. If you do not, please follow up
 to ensure the message was received.
@@ -47,10 +51,11 @@ The following areas of the codebase are particularly security-sensitive:
 
 | Area | Risk | Mitigation |
 |:-----|:-----|:-----------|
-| `acm/crypto.py` | Cryptographic signing/verification | Ed25519 with constant-time verification |
-| `acm/model.py` | ACM document parsing | Pydantic strict validation |
-| `acm/validator.py` | Temporal and delegation validation | Explicit error handling |
-| `acm/cli/main.py` | Key file handling | PEM file validation |
+| `capforge/_crypto.py` | Cryptographic signing/verification | Ed25519 with constant-time verification |
+| `capforge/_model.py` | ACM document parsing | Pydantic strict validation |
+| `capforge/_validator.py` | Temporal and delegation validation | Explicit error handling |
+| `capforge/_policy.py` | Runtime authorization decisions | Structured decision output with failure reasons |
+| `capforge/cli/main.py` | Key file handling | PEM file validation |
 | `pyproject.toml` | Dependency management | Pinned versions in CI |
 
 ---
@@ -59,7 +64,7 @@ The following areas of the codebase are particularly security-sensitive:
 
 - **Algorithm:** Ed25519 (Curve25519)
 - **Signature format:** Base64-encoded raw 64-byte signature
-- **Canonicalization:** Sorted-key JSON with no whitespace
+- **Canonicalization:** Sorted-key JSON with no whitespace (signature field excluded)
 - **Key format:** PEM-encoded PKCS#8 (private) / SubjectPublicKeyInfo (public)
 - **Key storage:** File system with `0600` permissions recommended
 
@@ -77,16 +82,31 @@ ACM makes the following security assumptions:
    SPIFFE/SPIRE ecosystem. Weaknesses in SPIFFE identity affect ACM.
 4. **Cryptographic verification is not behavioral safety.** A validly signed ACM
    does not guarantee the agent will behave safely or correctly.
+5. **ACM.check() evaluates at call time.** It does not prevent actions between
+   checks. Implementations must check before every action.
+
+---
+
+## Threat Model
+
+| Threat | Impact | Mitigation |
+|:-------|:-------|:-----------|
+| Private key theft | Attacker can sign arbitrary ACMs | HSMs, key rotation, short TTLs |
+| ACM tampering | Modified capabilities/constraints | Ed25519 signature verification |
+| Replay attack | Expired ACM reused | `not_before` + `expires_at` bounds |
+| Delegation escalation | Child ACM exceeds parent scope | Scope narrowing enforcement |
+| Side-channel attack | Key recovery from timing | Constant-time comparison |
 
 ---
 
 ## Responsible Disclosure
 
 We follow a 90-day responsible disclosure timeline:
+
 - Initial report → 48h acknowledgement
 - 0–90 days: Fix development
 - 90 days: Coordinated public disclosure
 
 ---
 
-*This document was last updated for Phase 2 (2026-07-22).*
+*This document was last updated for Phase 5 (2026-07-22).*

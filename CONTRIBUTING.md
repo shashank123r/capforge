@@ -1,9 +1,9 @@
 # Contributing
 
-**acm-py — Agent Capability Manifest**
+**CapForge — Agent Capability Manifest (ACM) SDK**
 
-Thank you for your interest in contributing! ACM is a protocol-first open-source
-project that aims to become a standard for AI agent authorization.
+Thank you for your interest in contributing! CapForge is a protocol-first
+open-source project that aims to become a standard for AI agent authorization.
 
 ---
 
@@ -39,28 +39,36 @@ Harassment, discrimination, and personal attacks are not tolerated.
 ### Clone and Install
 
 ```bash
-git clone https://github.com/acm-py/acm-py.git
-cd acm-py
+git clone https://github.com/shashank123r/capforge.git
+cd capforge
 pip install -e ".[dev]"
 ```
 
-This installs the package in development mode with all dev dependencies
-(pytest, ruff, mypy, click).
+This installs the core `capforge` package in development mode with all dev
+dependencies (pytest, ruff, mypy, click).
+
+### Install the LangGraph Adapter (Optional)
+
+If you're working on the LangGraph adapter or running adapter tests:
+
+```bash
+pip install -e ".[dev]" -e capforge_langgraph/
+```
 
 ### Verify Installation
 
 ```bash
-acm --version
-# → acm, version 0.1.0
+capforge --version
+# → capforge, version 0.5.0 (or later)
 
 pytest
-# → 39 passed in 0.10s
+# → 103 passed in 0.10s
 
 ruff check .
 # → All checks passed!
 
-mypy acm/
-# → Success: no issues found in 9 source files
+mypy capforge/
+# → Success: no issues found in 11 source files
 ```
 
 ---
@@ -68,25 +76,53 @@ mypy acm/
 ## Project Structure
 
 ```
-acm-py/
-├── acm/                  # Python SDK package
-│   ├── cli/              # CLI implementation
-│   ├── crypto.py         # Ed25519 signing/verification
-│   ├── model.py          # Pydantic data models
-│   ├── validator.py      # Temporal + delegation validation
-│   └── exceptions.py     # Exception hierarchy
-├── tests/                # Test suite (pytest)
-├── spec/                 # Protocol specification
-│   ├── acm-schema.json   # JSON Schema
-│   └── examples/         # Example ACM documents
-├── SPEC.md               # Protocol specification (alias)
-├── SPECIFICATION.md      # Protocol specification (canonical)
-├── ARCHITECTURE.md       # Living architecture document
-├── DECISIONS.md          # Architecture Decision Records
-├── ROADMAP.md            # Phased milestones
-├── CHANGELOG.md          # Version history
-├── SECURITY.md           # Security policy
-└── CONTRIBUTING.md       # This file
+capforge/                       # Core SDK package (zero framework deps)
+├── __init__.py                 # Public API: ACM, Capability, Constraints
+├── _acm.py                     # Main ACM class
+├── _model.py                   # Pydantic data models
+├── _crypto.py                  # Ed25519 signing/verification
+├── _policy.py                  # Runtime policy engine
+├── _validator.py               # Temporal + delegation validation
+├── _delegation.py              # Delegation scope narrowing
+├── _exceptions.py              # Exception hierarchy
+├── _version.py                 # Package version (dynamic)
+├── py.typed                    # PEP 561 type marker
+└── cli/
+    ├── __init__.py
+    └── main.py                 # Click CLI (6 commands)
+
+tests/                          # 103 tests
+├── test_acm.py                 # 30 tests
+├── test_crypto.py              # 14 tests
+├── test_policy.py              # 34 tests
+├── test_langgraph_adapter.py   # 10 tests
+├── test_model.py               # 7 tests
+├── test_version.py             # 3 tests
+└── test_validator.py           # 5 tests
+
+capforge_langgraph/             # LangGraph adapter (separate package)
+├── __init__.py
+├── _tool_wrapper.py
+└── pyproject.toml
+
+examples/                       # Production showcase
+├── langgraph/
+├── crewai/
+├── fastapi/
+├── openai_agents/
+├── cli/
+├── github_actions/
+└── policy/
+
+spec/
+├── acm-schema.json             # JSON Schema (Draft 2020-12)
+└── examples/
+    ├── valid-acm.json
+    ├── minimal-acm.json
+    └── expired-acm.json
+
+benchmarks/
+└── acm_benchmarks.py
 ```
 
 ---
@@ -108,6 +144,7 @@ The project follows a **phase-based development process**:
 feature/<short-description>    # New features
 fix/<short-description>        # Bug fixes
 doc/<short-description>        # Documentation changes
+adr/<adr-number>               # Architecture Decision Records
 ```
 
 ---
@@ -121,7 +158,7 @@ All code must satisfy:
 - **Ruff clean** — Run `ruff check .` before committing
 - **No commented-out code** — Delete it
 - **No duplicated logic** — Extract shared code into helpers
-- **Clear exceptions** — Use `acm.exceptions` hierarchy
+- **Clear exceptions** — Use `capforge._exceptions` hierarchy
 - **Meaningful docstrings** — Every public function and class
 - **DRY + KISS + SOLID** — Prefer simplicity
 
@@ -132,9 +169,10 @@ All code must satisfy:
 ruff check .
 
 # Type-check
-mypy acm/
+mypy capforge/
 
-# Test
+# Test all (core + adapter)
+pip install -e ".[dev]" -e capforge_langgraph/
 pytest
 
 # Format
@@ -147,7 +185,6 @@ ruff format .
 
 - **Framework:** pytest
 - **Location:** `tests/` directory
-- **Coverage target:** >80% for core modules
 
 ### Writing Tests
 
@@ -157,9 +194,21 @@ ruff format .
 - Include edge cases: empty lists, expired dates, malformed input
 
 ```python
-def test_something(self, valid_acm_dict: dict) -> None:
-    acm = ACM.model_validate(valid_acm_dict)
-    assert acm.is_valid_now()
+def test_authorized_action(valid_manifest) -> None:
+    result = valid_manifest.check(resource="kb", action="read")
+    assert result.allowed is True
+```
+
+### Running Tests
+
+```bash
+# Core tests only
+pip install -e ".[dev]"
+pytest tests/ --ignore=tests/test_langgraph_adapter.py
+
+# All tests (including LangGraph adapter)
+pip install -e ".[dev]" -e capforge_langgraph/
+pytest
 ```
 
 ---
@@ -171,11 +220,15 @@ Every significant change must update:
 | Document | When to Update |
 |:---------|:---------------|
 | `README.md` | Every phase — rewrite from scratch |
-| `CHANGELOG.md` | Every phase — add new entry |
+| `CHANGELOG.md` | Every phase — add new entry under Unreleased |
 | `ARCHITECTURE.md` | When module structure or data flow changes |
 | `DECISIONS.md` | When an architectural decision is made |
 | `ROADMAP.md` | When phase status changes |
 | `SPECIFICATION.md` | When the protocol specification changes |
+| `SECURITY.md` | When security-relevant code changes |
+
+**Critical rule:** Never describe functionality that doesn't exist yet.
+Only document what is actually implemented.
 
 ---
 
@@ -206,7 +259,9 @@ Significant architectural decisions are documented as ADRs in
 - **GitHub Issues:** Bug reports, feature requests
 - **GitHub Discussions:** Questions, ideas
 - **Specification:** [SPECIFICATION.md](SPECIFICATION.md)
+- **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Roadmap:** [ROADMAP.md](ROADMAP.md)
 
 ---
 
-*This document was last updated for Phase 2 (2026-07-22).*
+*This document was last updated for Phase 5 (2026-07-22).*

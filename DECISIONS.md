@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-**acm-py — Agent Capability Manifest**
+**CapForge — Agent Capability Manifest (ACM) SDK**
 
 This document records significant architectural decisions made during the
 development of the ACM protocol and SDK. Each ADR includes the context,
@@ -168,8 +168,8 @@ production-quality argument handling.
   completion support.
 - **Positive:** Clean separation of commands via `click.group()`.
 - **Negative:** Additional dependency (`click>=8.0`), listed as optional.
-- **Neutral:** CLI entry point (`acm.cli.main:cli`) remains unchanged — users
-  upgrading from Phase 1 experience no interface breakage.
+- **Neutral:** CLI entry point (`capforge.cli.main:cli`) remains unchanged —
+  users upgrading from Phase 1 experience no interface breakage.
 
 ---
 
@@ -289,15 +289,15 @@ Support **PEM format only** for key storage:
 ### Context
 
 ACM needs to integrate with AI frameworks for runtime capability checking
-at agent execution time. Core `acm-py` must remain framework-agnostic, but
+at agent execution time. Core `capforge` must remain framework-agnostic, but
 adapters need a stable, typed contract to implement.
 
 ### Decision
 
-Define adapter interfaces as **Python `Protocol` classes** in a public
-`acm.adapters` module (`acm-py` core). This provides:
+Define adapter interfaces as **Python `Protocol` classes** in the public
+CapForge API surface. This provides:
 
-- **Structural subtyping** — Adapters don't need to inherit from ACM base
+- **Structural subtyping** — Adapters don't need to inherit from CapForge base
   classes; they just need to match the protocol.
 - **Zero import of adapters by core** — Core defines the protocol; adapters
   implement it. Core never imports adapters.
@@ -331,26 +331,26 @@ configuration files, or import-time side effects.
 ### Decision
 
 Use **Python entry points** (`importlib.metadata.entry_points()`) via the
-`acm.adapters` entry point group.
+`capforge.adapters` entry point group.
 
 Each adapter registers itself in its own `pyproject.toml`:
 
 ```toml
-[project.entry-points."acm.adapters"]
-langgraph = "acm_langgraph:adapter"
+[project.entry-points."capforge.adapters"]
+langgraph = "capforge_langgraph:adapter"
 ```
 
-ACM core discovers adapters lazily:
+CapForge core discovers adapters lazily:
 
 ```python
 def discover_adapters() -> dict[str, type]:
-    eps = entry_points(group="acm.adapters")
+    eps = entry_points(group="capforge.adapters")
     return {ep.name: ep.load() for ep in eps}
 ```
 
 ### Consequences
 
-- **Positive:** Auto-registration — `pip install acm-langgraph` makes the
+- **Positive:** Auto-registration — `pip install capforge-langgraph` makes the
   adapter immediately available without configuration.
 - **Positive:** Lazy loading — adapters are imported only when accessed.
 - **Positive:** Standard mechanism — battle-tested by pytest, flake8, pluggy.
@@ -364,13 +364,13 @@ def discover_adapters() -> dict[str, type]:
 
 ## ADR-013: Zero Core Dependency on AI Frameworks
 
-**Status:** Accepted (Designed in Phase 3)  
+**Status:** Accepted (Implemented in Phase 3b)  
 **Date:** 2026-07-22  
 **Phase:** 3
 
 ### Context
 
-ACM documents are used in AI agent contexts. If `acm-py` depends on any
+ACM documents are used in AI agent contexts. If `capforge` depends on any
 framework (LangGraph, CrewAI, etc.), it either:
 - Forces all users to install that framework, or
 - Must manage optional dependencies for every framework, creating a
@@ -378,7 +378,7 @@ framework (LangGraph, CrewAI, etc.), it either:
 
 ### Decision
 
-**`acm-py` MUST have zero dependencies on any AI framework.** Framework
+**`capforge` MUST have zero dependencies on any AI framework.** Framework
 adapters are released as separate packages with their own versioning and
 dependency chains.
 
@@ -386,20 +386,20 @@ Package responsibilities:
 
 | Package | Depends On |
 |:--------|:-----------|
-| `acm-py` | pydantic, cryptography |
-| `acm-langgraph` | acm-py, langgraph |
-| `acm-crewai` | acm-py, crewai |
-| `acm-autogen` | acm-py, pyautogen |
-| `acm-openai-agents` | acm-py, openai-agents |
+| `capforge` | pydantic, cryptography |
+| `capforge-langgraph` | capforge, langgraph |
+| `capforge-crewai` | capforge, crewai (future) |
+| `capforge-openai-agents` | capforge, openai-agents (future) |
 
-All adapter packages follow the naming convention `acm-{framework}`.
+Adapters are suffixed with `-{framework}` after the `capforge` prefix.
 
 ### Consequences
 
 - **Positive:** Users install only what they need. A LangGraph user installs
-  `acm-py` + `acm-langgraph`. A non-framework user installs just `acm-py`.
+  `capforge` + `capforge-langgraph`. A non-framework user installs just
+  `capforge`.
 - **Positive:** Independent versioning — an adapter can be updated without
-  releasing a new `acm-py` version.
+  releasing a new `capforge` version.
 - **Positive:** Framework version conflicts are isolated to individual adapter
   packages.
 - **Negative:** More packages to maintain. Each adapter needs its own CI,
@@ -429,5 +429,5 @@ All adapter packages follow the naming convention `acm-{framework}`.
 
 ---
 
-*This document was last updated for Phase 3 (2026-07-22). Add new ADRs for
+*This document was last updated for Phase 5 (2026-07-22). Add new ADRs for
 each significant architectural decision in subsequent phases.*
