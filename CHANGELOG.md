@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **GitHub Actions CI** — Fixed `ModuleNotFoundError: No module named 'langchain_core'`
+  by adding `-e capforge_langgraph/` to the pip install step. The LangGraph
+  adapter tests (`tests/test_langgraph_adapter.py`) require `langchain-core`
+  and `langgraph` as transitive dependencies, which weren't installed by
+  `pip install -e ".[dev]"` alone.
+- **GitHub Actions CI** — Fixed `mypy: error: Cannot read file 'acm'`
+  by changing `mypy acm/` to `mypy capforge/` after the package rename.
+
 ### Added
 
 - **Production examples** (`examples/`):
