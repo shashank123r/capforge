@@ -30,7 +30,7 @@ jobs:
         run: ruff check .
 
       - name: Type-check with mypy
-        run: mypy acm/
+        run: mypy capforge/
 
       - name: Test with pytest
         run: pytest
