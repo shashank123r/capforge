@@ -11,9 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Fixed
 
-*No new changes — the repository is in release-stabilisation mode.*
+- **GitHub Actions CI** — Fixed `ModuleNotFoundError: No module named 'mcp'`
+  and `No module named 'fastapi'` during test collection. The CI workflow was
+  only installing `capforge` core and `capforge_langgraph/`, missing the other
+  four subpackages. Now installs all 5 subpackages in editable mode:
+  `capforge_langgraph/`, `capforge_mcp/`, `capforge_server/`,
+  `capforge_audit/`, `capforge_remote/`.
+- **GitHub Actions CI** — Fixed `mypy capforge/` scope by changing it to
+  `mypy .` to match the Phase 9.1 stabilization (all 72 source files), ensuring
+  coverage of adapter packages alongside core.
+
+### Removed
+
+- **`pyproject.toml`** — Removed `[ci]` extras group that referenced
+  subpackages not yet published to PyPI (`capforge-langgraph`, `capforge-mcp`,
+  `capforge-server`, `capforge-audit`, `capforge-remote`). CI installs them
+  via local `-e` paths instead.
 
 ---
 

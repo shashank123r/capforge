@@ -24,13 +24,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]" -e capforge_langgraph/
+          pip install -e ".[dev]" -e capforge_langgraph/ -e capforge_mcp/ -e capforge_server/ -e capforge_audit/ -e capforge_remote/
 
       - name: Lint with ruff
         run: ruff check .
 
       - name: Type-check with mypy
-        run: mypy capforge/
+        run: mypy .
 
       - name: Test with pytest
         run: pytest
