@@ -7,10 +7,9 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
-
-from capforge import ACM, Capability
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from capforge import ACM, Capability
 from capforge._crypto import generate_private_key, public_key_to_bytes
 from capforge_remote import (
     ACMCacheError,
@@ -105,8 +104,9 @@ class TestManifestCache:
 
     def test_last_modified_tracking(self) -> None:
         cache = ManifestCache(default_ttl=3600)
-        cache.set("http://example.com/acm", {"k": "v"},
-                   last_modified="Mon, 22 Jul 2026 12:00:00 GMT")
+        cache.set(
+            "http://example.com/acm", {"k": "v"}, last_modified="Mon, 22 Jul 2026 12:00:00 GMT"
+        )
         assert cache.get_last_modified("http://example.com/acm") == "Mon, 22 Jul 2026 12:00:00 GMT"
 
     def test_size(self) -> None:
@@ -133,8 +133,7 @@ class TestRemoteClient:
     def test_fetch_success(self) -> None:
         client = RemoteClient()
         data = make_acm_dict()
-        with mock.patch.object(client._fetcher, "fetch",
-                               return_value=FetchResult(data=data)):
+        with mock.patch.object(client._fetcher, "fetch", return_value=FetchResult(data=data)):
             manifest = client.fetch("http://example.com/acm")
             assert manifest.spiffe_id == "spiffe://acme.org/agent/bot"
             assert manifest.sponsor == "dev@acme.org"
@@ -142,8 +141,7 @@ class TestRemoteClient:
     def test_fetch_caches_result(self) -> None:
         client = RemoteClient()
         data = make_acm_dict()
-        with mock.patch.object(client._fetcher, "fetch",
-                               return_value=FetchResult(data=data)):
+        with mock.patch.object(client._fetcher, "fetch", return_value=FetchResult(data=data)):
             client.fetch("http://example.com/acm")
             assert client.cache.has("http://example.com/acm")
 
@@ -172,19 +170,22 @@ class TestRemoteClient:
     def test_fetch_offline_fallback(self) -> None:
         client = RemoteClient()
         data = make_acm_dict()
-        with mock.patch.object(client._fetcher, "fetch",
-                               return_value=FetchResult(data=data)):
+        with mock.patch.object(client._fetcher, "fetch", return_value=FetchResult(data=data)):
             client.fetch("http://example.com/acm")
-        with mock.patch.object(client._fetcher, "fetch",
-                               side_effect=_ACMFetchError("Network error")):
+        with mock.patch.object(
+            client._fetcher, "fetch", side_effect=_ACMFetchError("Network error")
+        ):
             manifest = client.fetch("http://example.com/acm")
             assert manifest.spiffe_id == "spiffe://acme.org/agent/bot"
 
     def test_fetch_offline_no_cache_raises(self) -> None:
         client = RemoteClient()
-        with mock.patch.object(client._fetcher, "fetch",
-                               side_effect=_ACMFetchError("Network error")), \
-             pytest.raises(ACMOfflineError):
+        with (
+            mock.patch.object(
+                client._fetcher, "fetch", side_effect=_ACMFetchError("Network error")
+            ),
+            pytest.raises(ACMOfflineError),
+        ):
             client.fetch("http://example.com/missing")
 
     def test_fetch_verifies_signature(self, tmp_path: Path) -> None:
@@ -202,8 +203,7 @@ class TestRemoteClient:
         data = acm.to_dict()
 
         client = RemoteClient(trusted_keys=[str(pub_key_path)])
-        with mock.patch.object(client._fetcher, "fetch",
-                               return_value=FetchResult(data=data)):
+        with mock.patch.object(client._fetcher, "fetch", return_value=FetchResult(data=data)):
             manifest = client.fetch("http://example.com/acm")
             assert manifest.spiffe_id == "spiffe://acme.org/agent/bot"
 
@@ -223,9 +223,10 @@ class TestRemoteClient:
         data = acm.to_dict()
 
         client = RemoteClient(trusted_keys=[str(pub_key2_path)])
-        with mock.patch.object(client._fetcher, "fetch",
-                               return_value=FetchResult(data=data)), \
-             pytest.raises(ACMInvalidSignatureError):
+        with (
+            mock.patch.object(client._fetcher, "fetch", return_value=FetchResult(data=data)),
+            pytest.raises(ACMInvalidSignatureError),
+        ):
             client.fetch("http://example.com/acm")
 
     def test_refresh(self) -> None:
@@ -240,8 +241,7 @@ class TestRemoteClient:
     def test_invalidate(self) -> None:
         client = RemoteClient()
         data = make_acm_dict()
-        with mock.patch.object(client._fetcher, "fetch",
-                               return_value=FetchResult(data=data)):
+        with mock.patch.object(client._fetcher, "fetch", return_value=FetchResult(data=data)):
             manifest = client.fetch("http://example.com/acm")
             assert client.cache.has("http://example.com/acm")
             client.invalidate(manifest)
@@ -256,19 +256,24 @@ class TestACMFetcher:
 
     def test_retry_on_transient_failure(self) -> None:
         fetcher = ACMFetcher(max_retries=2, retry_delay=0.01)
-        with mock.patch.object(fetcher, "_do_fetch", side_effect=[
-            ConnectionError("Timeout"),
-            ConnectionError("Timeout"),
-            FetchResult(data={"k": "v"}),
-        ]):
+        with mock.patch.object(
+            fetcher,
+            "_do_fetch",
+            side_effect=[
+                ConnectionError("Timeout"),
+                ConnectionError("Timeout"),
+                FetchResult(data={"k": "v"}),
+            ],
+        ):
             result = fetcher.fetch("http://example.com/acm")
             assert result.data == {"k": "v"}
 
     def test_all_retries_exhausted_raises(self) -> None:
         fetcher = ACMFetcher(max_retries=1, retry_delay=0.01)
-        with mock.patch.object(fetcher, "_do_fetch",
-                               side_effect=ConnectionError("Always fails")), \
-             pytest.raises(ACMFetchError):
+        with (
+            mock.patch.object(fetcher, "_do_fetch", side_effect=ConnectionError("Always fails")),
+            pytest.raises(ACMFetchError),
+        ):
             fetcher.fetch("http://example.com/acm")
 
 

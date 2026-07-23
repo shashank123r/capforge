@@ -5,7 +5,7 @@ Supports Bearer Token and optional API Key authentication.
 
 from __future__ import annotations
 
-from fastapi import Depends, Request
+from fastapi import Depends, Request  # type: ignore[attr-defined]
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from capforge_server.exceptions import ForbiddenException, UnauthorizedException

@@ -76,8 +76,9 @@ class TestAuditEvent:
     """Tests for the AuditEvent dataclass."""
 
     def test_default_values(self) -> None:
-        event = AuditEvent(timestamp="2026-01-01T00:00:00Z",
-                           agent_spiffe_id="spiffe://test", sponsor="dev")
+        event = AuditEvent(
+            timestamp="2026-01-01T00:00:00Z", agent_spiffe_id="spiffe://test", sponsor="dev"
+        )
         assert event.timestamp == "2026-01-01T00:00:00Z"
         assert event.agent_spiffe_id == "spiffe://test"
         assert event.sponsor == "dev"
@@ -306,10 +307,20 @@ class TestBuiltInHandlers:
     def test_json_handler_appends(self, tmp_path: Path) -> None:
         log_file = tmp_path / "audit.jsonl"
         handler = json_handler(log_file)
-        e1 = AuditEvent(timestamp="2026-01-01T00:00:00Z", agent_spiffe_id="spiffe://a",
-                         sponsor="dev", allowed=True, execution_time_ms=0.5)
-        e2 = AuditEvent(timestamp="2026-01-01T00:00:01Z", agent_spiffe_id="spiffe://b",
-                         sponsor="dev", allowed=False, execution_time_ms=0.3)
+        e1 = AuditEvent(
+            timestamp="2026-01-01T00:00:00Z",
+            agent_spiffe_id="spiffe://a",
+            sponsor="dev",
+            allowed=True,
+            execution_time_ms=0.5,
+        )
+        e2 = AuditEvent(
+            timestamp="2026-01-01T00:00:01Z",
+            agent_spiffe_id="spiffe://b",
+            sponsor="dev",
+            allowed=False,
+            execution_time_ms=0.3,
+        )
         handler(e1)
         handler(e2)
         lines = log_file.read_text().strip().split("\n")
@@ -332,8 +343,13 @@ class TestBuiltInHandlers:
 
     def test_json_handler_exception_does_not_crash(self, tmp_path: Path) -> None:
         handler = json_handler(tmp_path / "nonexistent" / "dir" / "audit.jsonl")
-        event = AuditEvent(timestamp="2026-01-01T00:00:00Z", agent_spiffe_id="spiffe://test",
-                           sponsor="dev", allowed=True, execution_time_ms=0.5)
+        event = AuditEvent(
+            timestamp="2026-01-01T00:00:00Z",
+            agent_spiffe_id="spiffe://test",
+            sponsor="dev",
+            allowed=True,
+            execution_time_ms=0.5,
+        )
         # Should not raise
         handler(event)
 

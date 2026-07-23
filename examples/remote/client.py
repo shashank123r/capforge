@@ -8,11 +8,11 @@ Usage:
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from capforge import ACM
 from capforge_remote import RemoteClient
 
 # Server URL
@@ -58,7 +58,6 @@ def main() -> None:
     print("\n[3] Cache demonstration...")
     print("    Fetching again (should use cache)...")
 
-    import time
     start = time.perf_counter()
     cached = client.fetch(SERVER_URL)
     elapsed = (time.perf_counter() - start) * 1000

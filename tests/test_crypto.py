@@ -32,7 +32,7 @@ def public_key(private_key: Ed25519PrivateKey) -> Ed25519PublicKey:
 
 
 @pytest.fixture
-def sample_acm_dict() -> dict:
+def sample_acm_dict() -> dict[str, object]:
     return {
         "acm_version": "1.0",
         "agent": {"spiffe_id": "spiffe://example.org/agent/test"},
@@ -47,12 +47,12 @@ class TestCanonicalJSON:
     """Canonical JSON serialisation behaviour."""
 
     def test_removes_signature_field(self) -> None:
-        doc = {"signature": "abc123", "key": "value"}
+        doc: dict[str, object] = {"signature": "abc123", "key": "value"}
         canon = canonical_json(doc)
         assert b"signature" not in canon
 
     def test_sorts_keys(self) -> None:
-        doc = {"z": "last", "a": "first", "m": "middle"}
+        doc: dict[str, object] = {"z": "last", "a": "first", "m": "middle"}
         canon = canonical_json(doc)
         decoded = canon.decode()
         a_pos = decoded.index('"a"')
@@ -61,23 +61,24 @@ class TestCanonicalJSON:
         assert a_pos < m_pos < z_pos
 
     def test_no_whitespace(self) -> None:
-        doc = {"a": 1, "b": 2}
+        doc: dict[str, object] = {"a": 1, "b": 2}
         canon = canonical_json(doc)
         assert b" " not in canon
         assert b"\n" not in canon
 
     def test_compact_separators(self) -> None:
-        doc = {"a": [1, 2, 3]}
+        doc: dict[str, object] = {"a": [1, 2, 3]}
         canon = canonical_json(doc)
         assert b'":[' in canon
 
-    def test_roundtrip(self, sample_acm_dict: dict) -> None:
+    def test_roundtrip(self, sample_acm_dict: dict[str, object]) -> None:
         key = generate_private_key()
         pub = key.public_key()
         sig = sign_dict(sample_acm_dict, key)
         assert isinstance(sig, str)
         assert len(sig) > 0
-        assert verify_dict(sample_acm_dict, sig, pub) is True
+        result = verify_dict(sample_acm_dict, sig, pub)
+        assert result is True
 
 
 class TestKeyGeneration:
@@ -124,18 +125,23 @@ class TestSignAndVerify:
     """Signing and verification behaviour."""
 
     def test_sign_roundtrip(
-        self, sample_acm_dict: dict, private_key: Ed25519PrivateKey, public_key: Ed25519PublicKey
+        self,
+        sample_acm_dict: dict[str, object],
+        private_key: Ed25519PrivateKey,
+        public_key: Ed25519PublicKey,
     ) -> None:
         sig = sign_dict(sample_acm_dict, private_key)
         assert verify_dict(sample_acm_dict, sig, public_key)
 
     def test_verify_bad_signature(
-        self, sample_acm_dict: dict, public_key: Ed25519PublicKey
+        self,
+        sample_acm_dict: dict[str, object],
+        public_key: Ed25519PublicKey,
     ) -> None:
         with pytest.raises(ACMSignatureError):
             verify_dict(sample_acm_dict, "aW52YWxpZC1iYXNlNjQ=", public_key)
 
-    def test_verify_wrong_key(self, sample_acm_dict: dict) -> None:
+    def test_verify_wrong_key(self, sample_acm_dict: dict[str, object]) -> None:
         key1 = generate_private_key()
         key2 = generate_private_key()
         sig = sign_dict(sample_acm_dict, key1)
@@ -143,7 +149,10 @@ class TestSignAndVerify:
             verify_dict(sample_acm_dict, sig, key2.public_key())
 
     def test_tampered_content(
-        self, sample_acm_dict: dict, private_key: Ed25519PrivateKey, public_key: Ed25519PublicKey
+        self,
+        sample_acm_dict: dict[str, object],
+        private_key: Ed25519PrivateKey,
+        public_key: Ed25519PublicKey,
     ) -> None:
         orig_sig = sign_dict(sample_acm_dict, private_key)
         tampered = dict(sample_acm_dict)
@@ -152,7 +161,9 @@ class TestSignAndVerify:
             verify_dict(tampered, orig_sig, public_key)
 
     def test_signature_added_to_dict(
-        self, sample_acm_dict: dict, private_key: Ed25519PrivateKey
+        self,
+        sample_acm_dict: dict[str, object],
+        private_key: Ed25519PrivateKey,
     ) -> None:
         """Sign and add signature — canonicalisation should exclude it."""
         sig = sign_dict(sample_acm_dict, private_key)

@@ -1,8 +1,8 @@
-"""FastAPI routes for the Policy Server REST API.
+"""FastAPI routes for the Policy Server REST API."""
 
-Provides endpoints for ACM CRUD operations, signing, key management,
-health checks, metrics, and audit logs.
-"""
+# mypy: disable-error-code="untyped-decorator"
+# FastAPI route decorators (@router.get, @router.post, etc.) are
+# intentionally untyped — this is a known FastAPI limitation.
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import logging
 from typing import Any
 
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query  # type: ignore[attr-defined]
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import text as sql_text
 

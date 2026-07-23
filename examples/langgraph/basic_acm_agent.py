@@ -18,18 +18,19 @@ from __future__ import annotations
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 # Add the project root to the path so we can import capforge
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.tools import tool
-from langgraph.graph import END, MessagesState, StateGraph
-from langgraph.prebuilt import ToolNode
 
 from capforge import ACM, Capability, Constraints
 from capforge._crypto import generate_private_key
 from capforge_langgraph import ACMControlledTool, wrap_tools
+from langgraph.graph import END, MessagesState, StateGraph
+from langgraph.prebuilt import ToolNode
 
 # -- Step 1: Define tools -----------------------------------------
 
@@ -85,7 +86,7 @@ def create_agent_manifest() -> tuple[ACM, object]:
 # -- Step 3: Build a LangGraph agent with ACM-controlled tools -----
 
 
-def build_agent(acm: ACM) -> StateGraph:
+def build_agent(acm: ACM) -> Any:
     """Build a LangGraph agent with ACM-controlled tools.
 
     Parameters
@@ -124,7 +125,8 @@ def build_agent(acm: ACM) -> StateGraph:
     )
     workflow.set_entry_point("tools")
 
-    return workflow.compile()
+    compiled = workflow.compile()
+    return compiled
 
 
 # -- Step 4: Demonstrate -------------------------------------------

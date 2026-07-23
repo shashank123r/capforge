@@ -1,20 +1,7 @@
-"""CapForge x FastAPI - ACM-protected API endpoints example.
+"""CapForge x FastAPI - ACM-protected API endpoints example."""
 
-Demonstrates protecting FastAPI endpoints with ACM authorization checks.
-
-Prerequisites:
-    pip install capforge fastapi uvicorn
-
-Usage:
-    python examples/fastapi/acm_protected_api.py
-
-Then test with curl:
-    curl http://localhost:8000/agents/support-bot
-    curl -X POST http://localhost:8000/agents/support-bot/execute \
-         -H "X-ACM-Token: $(cat /tmp/acm.json | base64 -w0)" \
-         -H "Content-Type: application/json" \
-         -d '{"action": "search_kb", "params": {"query": "ACM protocol"}}'
-"""
+# mypy: disable-error-code="untyped-decorator"
+# FastAPI decorators (@app.get, @app.post) are intentionally untyped.
 
 from __future__ import annotations
 
@@ -27,10 +14,16 @@ from typing import Annotated, Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException, status
 
 from capforge import ACM, Capability
 from capforge._crypto import generate_private_key
+from fastapi import (  # type: ignore[attr-defined]
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    status,
+)
 
 # -- Bootstrap: create a signed ACM for testing ---------------------
 
@@ -178,7 +171,7 @@ async def root() -> dict[str, str]:
 async def get_agent(
     agent_id: str,
     acm: Annotated[ACM, Depends(require_capability("agent", "read"))],
-) -> dict[str, str]:
+) -> dict[str, object]:
     """Get agent information - requires agent:read capability."""
     return {
         "agent_id": agent_id,

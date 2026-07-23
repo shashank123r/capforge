@@ -16,9 +16,9 @@ from capforge._model import _ACMModel
 from capforge._validator import validate
 
 
-def _make_model(overrides: dict) -> _ACMModel:
+def _make_model(overrides: dict[str, object]) -> _ACMModel:
     """Create an ACM model with defaults that can be overridden."""
-    data = {
+    data: dict[str, object] = {
         "acm_version": "1.0",
         "agent": {"spiffe_id": "spiffe://acme.org/agent/bot"},
         "human_sponsor": "alice@acme.org",

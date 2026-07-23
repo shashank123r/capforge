@@ -24,13 +24,18 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from capforge import ACM, Capability, Constraints
+from capforge._crypto import generate_private_key
+
+if TYPE_CHECKING:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 # Add project root to path so we can import capforge_mcp
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from capforge_mcp import ACMProtectedMCP  # noqa: E402
+from capforge_mcp import ACMProtectedMCP
 
 # ── ACM Manifest Setup ──────────────────────────────────────────
 # We create an ACM manifest that authorizes specific capabilities.
@@ -39,15 +44,18 @@ from capforge_mcp import ACMProtectedMCP  # noqa: E402
 MANIFEST_PATH = Path(__file__).parent / "manifest.json"
 
 
+def _get_key() -> Ed25519PrivateKey:
+    """Generate an ephemeral Ed25519 key for signing."""
+    return generate_private_key()
+
+
 def load_or_create_acm() -> ACM:
     """Load an existing ACM or create a new one for this demo."""
     if MANIFEST_PATH.exists():
         acm = ACM.load(MANIFEST_PATH)
         # Sign it if unsigned
         if acm.signature is None:
-            from capforge._crypto import generate_private_key
-
-            key = generate_private_key()
+            key = _get_key()
             acm.sign(key)
             acm.save(MANIFEST_PATH)
         return acm
@@ -66,7 +74,7 @@ def load_or_create_acm() -> ACM:
         constraints=Constraints(
             max_cost_per_session=0.50,
             max_tokens_per_session=100000,
-            max_execution_seconds=30.0,
+            max_execution_seconds=30,
             allowed_models=["gpt-4", "gpt-5", "claude-3", "claude-4"],
             disallowed_tools=["send_spam", "delete_everything"],
         ),
@@ -77,9 +85,7 @@ def load_or_create_acm() -> ACM:
     )
 
     # Sign with an ephemeral key for the demo
-    from capforge._crypto import generate_private_key
-
-    key = generate_private_key()
+    key = _get_key()
     acm.sign(key)
     acm.save(MANIFEST_PATH)
     print(f"[INFO] ACM created and saved to {MANIFEST_PATH}")

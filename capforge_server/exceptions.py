@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException, status  # type: ignore[attr-defined]
 
 
-class NotFoundException(HTTPException):
+class NotFoundException(HTTPException):  # type: ignore[misc]
     """Raised when a requested ACM manifest is not found."""
 
     def __init__(self, agent_spiffe_id: str) -> None:
@@ -15,7 +15,7 @@ class NotFoundException(HTTPException):
         )
 
 
-class ConflictException(HTTPException):
+class ConflictException(HTTPException):  # type: ignore[misc]
     """Raised when an ACM manifest already exists for the given agent."""
 
     def __init__(self, agent_spiffe_id: str) -> None:
@@ -25,7 +25,7 @@ class ConflictException(HTTPException):
         )
 
 
-class UnauthorizedException(HTTPException):
+class UnauthorizedException(HTTPException):  # type: ignore[misc]
     """Raised when authentication fails."""
 
     def __init__(self, detail: str = "Not authenticated") -> None:
@@ -36,7 +36,7 @@ class UnauthorizedException(HTTPException):
         )
 
 
-class ForbiddenException(HTTPException):
+class ForbiddenException(HTTPException):  # type: ignore[misc]
     """Raised when an API key is invalid."""
 
     def __init__(self) -> None:
@@ -46,7 +46,7 @@ class ForbiddenException(HTTPException):
         )
 
 
-class ACMValidationException(HTTPException):
+class ACMValidationException(HTTPException):  # type: ignore[misc]
     """Raised when the provided ACM manifest fails validation."""
 
     def __init__(self, detail: str) -> None:

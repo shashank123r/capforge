@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -114,7 +115,7 @@ class TestACMValidation:
 class TestACMLoadSave:
     """ACM.load() and ACM.save() behaviour."""
 
-    def test_save_and_load_roundtrip(self, tmp_path: pytest.TempPathFactory) -> None:
+    def test_save_and_load_roundtrip(self, tmp_path: Path) -> None:
         path = tmp_path / "manifest.json"
         manifest = ACM.create(
             spiffe_id="spiffe://org/agent/bot",
@@ -180,7 +181,7 @@ class TestACMSignAndVerify:
         assert manifest.signature is not None
         manifest.verify(trusted_keys=[key.public_key()])
 
-    def test_sign_and_verify_roundtrip(self, tmp_path: pytest.TempPathFactory) -> None:
+    def test_sign_and_verify_roundtrip(self, tmp_path: Path) -> None:
         key = generate_private_key()
         pub = key.public_key()
 

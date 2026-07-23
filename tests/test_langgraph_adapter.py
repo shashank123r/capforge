@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from langchain_core.tools import tool
+from langchain_core.tools import BaseTool, tool
 
 from capforge import ACM, Capability
 from capforge_langgraph import ACMControlledTool, wrap_tools
@@ -38,7 +38,7 @@ def expired_acm() -> ACM:
 
 
 @pytest.fixture
-def search_tool():
+def search_tool() -> BaseTool:
     @tool
     def search(query: str) -> str:
         """Search the knowledge base."""
@@ -48,7 +48,7 @@ def search_tool():
 
 
 @pytest.fixture
-def email_tool():
+def email_tool() -> BaseTool:
     @tool
     def send_email(recipient: str, message: str) -> str:
         """Send an email."""
@@ -58,7 +58,7 @@ def email_tool():
 
 
 @pytest.fixture
-def delete_tool():
+def delete_tool() -> BaseTool:
     @tool
     def delete_user(user_id: str) -> str:
         """Delete a user."""
@@ -73,7 +73,7 @@ def delete_tool():
 class TestACMControlledTool:
     """Basic ACM-controlled tool wrapping behaviour."""
 
-    def test_authorized_tool_executes(self, valid_acm: ACM, search_tool) -> None:
+    def test_authorized_tool_executes(self, valid_acm: ACM, search_tool: BaseTool) -> None:
         wrapped = ACMControlledTool(
             tool=search_tool,
             acm=valid_acm,
@@ -83,7 +83,7 @@ class TestACMControlledTool:
         result = wrapped.invoke({"query": "hello"})
         assert "Results: hello" in result
 
-    def test_unauthorized_tool_raises(self, valid_acm: ACM, delete_tool) -> None:
+    def test_unauthorized_tool_raises(self, valid_acm: ACM, delete_tool: BaseTool) -> None:
         wrapped = ACMControlledTool(
             tool=delete_tool,
             acm=valid_acm,
@@ -93,7 +93,7 @@ class TestACMControlledTool:
         with pytest.raises(PermissionError, match="ACM denied"):
             wrapped.invoke({"user_id": "123"})
 
-    def test_expired_acm_raises(self, expired_acm: ACM, search_tool) -> None:
+    def test_expired_acm_raises(self, expired_acm: ACM, search_tool: BaseTool) -> None:
         time.sleep(1.1)  # ensure TTL expires
         wrapped = ACMControlledTool(
             tool=search_tool,
@@ -104,7 +104,7 @@ class TestACMControlledTool:
         with pytest.raises(PermissionError, match="expired"):
             wrapped.invoke({"query": "test"})
 
-    def test_preserves_tool_metadata(self, valid_acm: ACM, search_tool) -> None:
+    def test_preserves_tool_metadata(self, valid_acm: ACM, search_tool: BaseTool) -> None:
         wrapped = ACMControlledTool(
             tool=search_tool,
             acm=valid_acm,
@@ -121,8 +121,8 @@ class TestWrapTools:
     def test_wraps_multiple_tools(
         self,
         valid_acm: ACM,
-        search_tool,
-        email_tool,
+        search_tool: BaseTool,
+        email_tool: BaseTool,
     ) -> None:
         tools = [search_tool, email_tool]
         capabilities = [("kb", "read"), ("email", "send")]
@@ -135,8 +135,8 @@ class TestWrapTools:
     def test_authorized_calls_succeed(
         self,
         valid_acm: ACM,
-        search_tool,
-        email_tool,
+        search_tool: BaseTool,
+        email_tool: BaseTool,
     ) -> None:
         tools = [search_tool, email_tool]
         capabilities = [("kb", "read"), ("email", "send")]
@@ -151,8 +151,8 @@ class TestWrapTools:
     def test_mismatched_lengths_raises(
         self,
         valid_acm: ACM,
-        search_tool,
-        email_tool,
+        search_tool: BaseTool,
+        email_tool: BaseTool,
     ) -> None:
         with pytest.raises(ValueError, match="must match"):
             wrap_tools(
@@ -175,9 +175,9 @@ class TestIntegration:
     def test_mixed_authorization(
         self,
         valid_acm: ACM,
-        search_tool,
-        email_tool,
-        delete_tool,
+        search_tool: BaseTool,
+        email_tool: BaseTool,
+        delete_tool: BaseTool,
     ) -> None:
         """Tools with authorized capabilities succeed, unauthorized ones fail."""
         tools = [search_tool, email_tool, delete_tool]

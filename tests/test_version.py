@@ -48,6 +48,5 @@ class TestVersion:
         pyproject_version = _get_pyproject_version()
         meta_version = importlib.metadata.version("capforge")
         assert meta_version == pyproject_version, (
-            f"importlib.metadata ({meta_version!r}) != "
-            f"pyproject.toml ({pyproject_version!r})"
+            f"importlib.metadata ({meta_version!r}) != pyproject.toml ({pyproject_version!r})"
         )

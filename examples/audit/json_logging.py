@@ -86,5 +86,7 @@ with AUDIT_LOG.open() as f:
     for i, line in enumerate(f, 1):
         data = json.loads(line.strip())
         status = "ALLOW" if data["allowed"] else "DENY"
-        print(f"  [{i}] [{status}] {data['resource']}:{data.get('action', '?')} "
-              f"({data.get('failed_constraint', 'ok')}) [{data['execution_time_ms']:.2f}ms]")
+        print(
+            f"  [{i}] [{status}] {data['resource']}:{data.get('action', '?')} "
+            f"({data.get('failed_constraint', 'ok')}) [{data['execution_time_ms']:.2f}ms]"
+        )

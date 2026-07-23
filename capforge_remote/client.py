@@ -178,9 +178,7 @@ class RemoteClient:
             last_modified = cached.last_modified
 
         try:
-            result = await self._fetcher.fetch_async(
-                url, etag=etag, last_modified=last_modified
-            )
+            result = await self._fetcher.fetch_async(url, etag=etag, last_modified=last_modified)
         except ACMFetchError as e:
             if cached is not None:
                 loaded = ACM.load(cached.data)
@@ -287,7 +285,9 @@ class RemoteClient:
         if manifest.expires_at:
             from datetime import UTC, datetime
 
-            remaining = (manifest.expires_at.replace(tzinfo=UTC) - datetime.now(UTC)).total_seconds()
+            remaining = (
+                manifest.expires_at.replace(tzinfo=UTC) - datetime.now(UTC)
+            ).total_seconds()
             return max(60, min(int(remaining), 86400))
 
         return 300  # default

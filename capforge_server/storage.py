@@ -1,7 +1,8 @@
 """Database storage layer for the Policy Server."""
 
-# mypy: ignore-errors
-# SQLAlchemy 2.0 type stubs are not available via types-sqlalchemy (v1.4).
+# mypy: disable-error-code="no-untyped-call,arg-type,attr-defined,misc"
+# SQLAlchemy 2.0 type stubs (types-sqlalchemy v1.4) are outdated for
+# SQLAlchemy 2.0 patterns. These are all false positives.
 
 from __future__ import annotations
 
@@ -49,12 +50,14 @@ class _ACMManifestORM(_Base):
     revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     signature: Mapped[str | None] = mapped_column(String(512), nullable=True)
     kid: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now(UTC))
-    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now(UTC), onupdate=datetime.now(UTC))
-
-    __table_args__ = (
-        UniqueConstraint("agent_spiffe_id", name="uq_agent_spiffe_id"),
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now(UTC)
     )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now(UTC), onupdate=datetime.now(UTC)
+    )
+
+    __table_args__ = (UniqueConstraint("agent_spiffe_id", name="uq_agent_spiffe_id"),)
 
     versions: Mapped[list[_ACMManifestVersionORM]] = relationship(
         back_populates="manifest", cascade="all, delete-orphan"
@@ -70,7 +73,9 @@ class _ACMManifestVersionORM(_Base):
     manifest_json: Mapped[str] = mapped_column(Text, nullable=False)
     signature: Mapped[str | None] = mapped_column(String(512), nullable=True)
     kid: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now(UTC)
+    )
 
     manifest: Mapped[_ACMManifestORM] = relationship(back_populates="versions")
 
@@ -82,7 +87,9 @@ class _SigningKeyORM(_Base):
     kid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     public_key_pem: Mapped[str] = mapped_column(Text, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now(UTC)
+    )
     rotated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
@@ -94,7 +101,9 @@ class _AuditLogORM(_Base):
     action: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     actor: Mapped[str | None] = mapped_column(String(256), nullable=True)
     details_json: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now(UTC)
+    )
 
 
 # ── SQLite Performance Tuning ─────────────────────────────────────
@@ -119,24 +128,19 @@ class ACMRepository(ABC):
     """Abstract repository for ACM manifests."""
 
     @abstractmethod
-    def create(self, agent_spiffe_id: str, manifest: dict[str, Any]) -> dict[str, Any]:
-        ...
+    def create(self, agent_spiffe_id: str, manifest: dict[str, Any]) -> dict[str, Any]: ...
 
     @abstractmethod
-    def get(self, agent_spiffe_id: str) -> dict[str, Any] | None:
-        ...
+    def get(self, agent_spiffe_id: str) -> dict[str, Any] | None: ...
 
     @abstractmethod
-    def update(self, agent_spiffe_id: str, manifest: dict[str, Any]) -> dict[str, Any]:
-        ...
+    def update(self, agent_spiffe_id: str, manifest: dict[str, Any]) -> dict[str, Any]: ...
 
     @abstractmethod
-    def delete(self, agent_spiffe_id: str) -> bool:
-        ...
+    def delete(self, agent_spiffe_id: str) -> bool: ...
 
     @abstractmethod
-    def revoke(self, agent_spiffe_id: str) -> bool:
-        ...
+    def revoke(self, agent_spiffe_id: str) -> bool: ...
 
     @abstractmethod
     def list_all(
@@ -144,36 +148,29 @@ class ACMRepository(ABC):
         skip: int = 0,
         limit: int = 100,
         include_revoked: bool = True,
-    ) -> tuple[list[dict[str, Any]], int]:
-        ...
+    ) -> tuple[list[dict[str, Any]], int]: ...
 
     @abstractmethod
-    def search(self, query: str) -> list[dict[str, Any]]:
-        ...
+    def search(self, query: str) -> list[dict[str, Any]]: ...
 
     @abstractmethod
-    def get_versions(self, agent_spiffe_id: str) -> list[dict[str, Any]]:
-        ...
+    def get_versions(self, agent_spiffe_id: str) -> list[dict[str, Any]]: ...
 
 
 class SigningKeyRepository(ABC):
     """Abstract repository for signing keys."""
 
     @abstractmethod
-    def store_key(self, kid: str, public_key_pem: str) -> None:
-        ...
+    def store_key(self, kid: str, public_key_pem: str) -> None: ...
 
     @abstractmethod
-    def get_active_key(self) -> dict[str, Any] | None:
-        ...
+    def get_active_key(self) -> dict[str, Any] | None: ...
 
     @abstractmethod
-    def get_all_keys(self) -> list[dict[str, Any]]:
-        ...
+    def get_all_keys(self) -> list[dict[str, Any]]: ...
 
     @abstractmethod
-    def deactivate_key(self, kid: str) -> None:
-        ...
+    def deactivate_key(self, kid: str) -> None: ...
 
 
 class AuditLogRepository(ABC):
@@ -186,16 +183,14 @@ class AuditLogRepository(ABC):
         agent_spiffe_id: str | None = None,
         actor: str | None = None,
         details: dict[str, Any] | None = None,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @abstractmethod
     def get_recent(
         self,
         skip: int = 0,
         limit: int = 100,
-    ) -> tuple[list[dict[str, Any]], int]:
-        ...
+    ) -> tuple[list[dict[str, Any]], int]: ...
 
 
 # ── SQLAlchemy Implementations ────────────────────────────────────
@@ -298,22 +293,31 @@ class SQLACMRepository(ACMRepository):
         query = select(_ACMManifestORM)
         if not include_revoked:
             query = query.where(_ACMManifestORM.revoked == False)  # noqa: E712
-        total = self._session.execute(
-            select(func.count()).select_from(query.subquery())
-        ).scalar() or 0
-        records = self._session.execute(
-            query.order_by(_ACMManifestORM.updated_at.desc()).offset(skip).limit(limit)
-        ).scalars().all()
+        total = (
+            self._session.execute(select(func.count()).select_from(query.subquery())).scalar() or 0
+        )
+        records = (
+            self._session.execute(
+                query.order_by(_ACMManifestORM.updated_at.desc()).offset(skip).limit(limit)
+            )
+            .scalars()
+            .all()
+        )
         items = [self._row_to_dict(r) for r in records]
         return items, total
 
     def search(self, query_str: str) -> list[dict[str, Any]]:
         pattern = f"%{query_str}%"
-        records = self._session.execute(
-            select(_ACMManifestORM).where(
-                _ACMManifestORM.agent_spiffe_id.ilike(pattern)
-            ).order_by(_ACMManifestORM.updated_at.desc()).limit(50)
-        ).scalars().all()
+        records = (
+            self._session.execute(
+                select(_ACMManifestORM)
+                .where(_ACMManifestORM.agent_spiffe_id.ilike(pattern))
+                .order_by(_ACMManifestORM.updated_at.desc())
+                .limit(50)
+            )
+            .scalars()
+            .all()
+        )
         return [self._row_to_dict(r) for r in records]
 
     def get_versions(self, agent_spiffe_id: str) -> list[dict[str, Any]]:
@@ -384,9 +388,11 @@ class SQLSigningKeyRepository(SigningKeyRepository):
         }
 
     def get_all_keys(self) -> list[dict[str, Any]]:
-        records = self._session.execute(
-            select(_SigningKeyORM).order_by(_SigningKeyORM.created_at.desc())
-        ).scalars().all()
+        records = (
+            self._session.execute(select(_SigningKeyORM).order_by(_SigningKeyORM.created_at.desc()))
+            .scalars()
+            .all()
+        )
         return [
             {
                 "kid": r.kid,
@@ -434,15 +440,17 @@ class SQLAuditLogRepository(AuditLogRepository):
         skip: int = 0,
         limit: int = 100,
     ) -> tuple[list[dict[str, Any]], int]:
-        total = self._session.execute(
-            select(func.count()).select_from(_AuditLogORM)
-        ).scalar() or 0
-        records = self._session.execute(
-            select(_AuditLogORM)
-            .order_by(_AuditLogORM.created_at.desc())
-            .offset(skip)
-            .limit(limit)
-        ).scalars().all()
+        total = self._session.execute(select(func.count()).select_from(_AuditLogORM)).scalar() or 0
+        records = (
+            self._session.execute(
+                select(_AuditLogORM)
+                .order_by(_AuditLogORM.created_at.desc())
+                .offset(skip)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
         items = [
             {
                 "id": r.id,

@@ -123,7 +123,12 @@ class TestAuthentication:
         )
         assert response.status_code == 401
 
-    def test_valid_auth(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_valid_auth(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Valid bearer token should succeed."""
         response = client.post(
             "/acm",
@@ -141,7 +146,12 @@ class TestACMCrud:
 
     AGENT_ID = "spiffe://acme.org/agent/deploy-bot"
 
-    def test_create_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_create_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Create a new ACM manifest."""
         response = client.post(
             "/acm",
@@ -156,7 +166,12 @@ class TestACMCrud:
         assert "id" in data
         assert data["manifest"]["acm_version"] == "0.1.0"
 
-    def test_create_duplicate(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_create_duplicate(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Creating a duplicate ACM should fail."""
         client.post(
             "/acm",
@@ -170,7 +185,12 @@ class TestACMCrud:
         )
         assert response.status_code == 409
 
-    def test_get_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_get_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Get an ACM by SPIFFE ID."""
         client.post(
             "/acm",
@@ -185,12 +205,15 @@ class TestACMCrud:
 
     def test_get_nonexistent(self, client: TestClient, auth_headers: dict[str, str]) -> None:
         """Getting a nonexistent ACM should return 404."""
-        response = client.get(
-            "/acm/spiffe://nonexistent/agent", headers=auth_headers
-        )
+        response = client.get("/acm/spiffe://nonexistent/agent", headers=auth_headers)
         assert response.status_code == 404
 
-    def test_update_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_update_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Update an existing ACM manifest."""
         client.post(
             "/acm",
@@ -209,7 +232,12 @@ class TestACMCrud:
         assert data["version"] == 2
         assert data["manifest"]["human_sponsor"] == "new-sponsor@example.com"
 
-    def test_delete_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_delete_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Delete an ACM manifest."""
         client.post(
             "/acm",
@@ -222,7 +250,12 @@ class TestACMCrud:
         response = client.get(f"/acm/{self.AGENT_ID}", headers=auth_headers)
         assert response.status_code == 404
 
-    def test_list_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_list_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """List all ACM manifests."""
         for i in range(3):
             client.post(
@@ -239,7 +272,12 @@ class TestACMCrud:
         assert data["total"] == 3
         assert len(data["items"]) == 3
 
-    def test_search_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_search_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Search ACM manifests by agent ID."""
         client.post(
             "/acm",
@@ -275,16 +313,19 @@ class TestSigning:
 
     AGENT_ID = "spiffe://acme.org/agent/signed-bot"
 
-    def test_sign_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_sign_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Sign an existing ACM manifest."""
         client.post(
             "/acm",
             json={"agent_spiffe_id": self.AGENT_ID, "manifest": sample_manifest},
             headers=auth_headers,
         )
-        response = client.post(
-            f"/acm/{self.AGENT_ID}/sign", headers=auth_headers
-        )
+        response = client.post(f"/acm/{self.AGENT_ID}/sign", headers=auth_headers)
         assert response.status_code == 200
         data = response.json()
         assert data["agent_spiffe_id"] == self.AGENT_ID
@@ -293,12 +334,15 @@ class TestSigning:
 
     def test_sign_nonexistent(self, client: TestClient, auth_headers: dict[str, str]) -> None:
         """Signing a nonexistent ACM should fail."""
-        response = client.post(
-            "/acm/spiffe://nonexistent/sign", headers=auth_headers
-        )
+        response = client.post("/acm/spiffe://nonexistent/sign", headers=auth_headers)
         assert response.status_code == 404
 
-    def test_sign_persists(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_sign_persists(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Signing should persist the signature in the database."""
         client.post(
             "/acm",
@@ -320,16 +364,19 @@ class TestRevocation:
 
     AGENT_ID = "spiffe://acme.org/agent/revocable-bot"
 
-    def test_revoke_acm(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_revoke_acm(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Revoke an ACM manifest."""
         client.post(
             "/acm",
             json={"agent_spiffe_id": self.AGENT_ID, "manifest": sample_manifest},
             headers=auth_headers,
         )
-        response = client.post(
-            f"/acm/{self.AGENT_ID}/revoke", headers=auth_headers
-        )
+        response = client.post(f"/acm/{self.AGENT_ID}/revoke", headers=auth_headers)
         assert response.status_code == 200
         data = response.json()
         assert data["revoked"] is True
@@ -340,12 +387,15 @@ class TestRevocation:
 
     def test_revoke_nonexistent(self, client: TestClient, auth_headers: dict[str, str]) -> None:
         """Revoking a nonexistent ACM should fail."""
-        response = client.post(
-            "/acm/spiffe://nonexistent/revoke", headers=auth_headers
-        )
+        response = client.post("/acm/spiffe://nonexistent/revoke", headers=auth_headers)
         assert response.status_code == 404
 
-    def test_list_excludes_revoked(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_list_excludes_revoked(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """List should exclude revoked manifests when requested."""
         client.post(
             "/acm",
@@ -370,7 +420,12 @@ class TestVersions:
 
     AGENT_ID = "spiffe://acme.org/agent/versioned-bot"
 
-    def test_get_versions(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_get_versions(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Get version history for an ACM."""
         client.post(
             "/acm",
@@ -386,9 +441,7 @@ class TestVersions:
                 json={"manifest": updated},
                 headers=auth_headers,
             )
-        response = client.get(
-            f"/acm/{self.AGENT_ID}/versions", headers=auth_headers
-        )
+        response = client.get(f"/acm/{self.AGENT_ID}/versions", headers=auth_headers)
         assert response.status_code == 200
         versions = response.json()
         assert len(versions) == 3  # Original + 2 updates
@@ -417,7 +470,9 @@ class TestKeyManagement:
         assert "new_kid" in data
         assert data["old_kid"] != data["new_kid"]
 
-    def test_rotate_creates_new_active(self, client: TestClient, auth_headers: dict[str, str]) -> None:
+    def test_rotate_creates_new_active(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
         """After rotation, the new key should be active."""
         client.post("/keys/rotate", headers=auth_headers)
         response = client.get("/keys", headers=auth_headers)
@@ -434,7 +489,12 @@ class TestAuditLog:
 
     AGENT_ID = "spiffe://acme.org/agent/audited-bot"
 
-    def test_create_generates_audit(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_create_generates_audit(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Creating an ACM should generate an audit log entry."""
         client.post(
             "/acm",
@@ -448,7 +508,12 @@ class TestAuditLog:
         actions = [e["action"] for e in entries]
         assert "acm.create" in actions
 
-    def test_audit_pagination(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_audit_pagination(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Audit log should support pagination."""
         for i in range(5):
             client.post(
@@ -482,7 +547,12 @@ class TestMetrics:
         assert "# HELP capforge_uptime_seconds" in text
         assert "capforge_acm_active" in text
 
-    def test_metrics_reflects_state(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_metrics_reflects_state(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Metrics should reflect current server state."""
         # Create 2 ACMs
         for i in range(2):
@@ -507,9 +577,7 @@ class TestAPIContract:
 
     def test_404_format(self, client: TestClient, auth_headers: dict[str, str]) -> None:
         """404 errors should return consistent JSON format."""
-        response = client.get(
-            "/acm/spiffe://missing/agent", headers=auth_headers
-        )
+        response = client.get("/acm/spiffe://missing/agent", headers=auth_headers)
         assert response.status_code == 404
         data = response.json()
         assert "detail" in data
@@ -543,7 +611,12 @@ class TestAPIContract:
 class TestIntegration:
     """End-to-end integration workflow."""
 
-    def test_full_workflow(self, client: TestClient, auth_headers: dict[str, str], sample_manifest: dict[str, Any]) -> None:
+    def test_full_workflow(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        sample_manifest: dict[str, Any],
+    ) -> None:
         """Full lifecycle: create → get → sign → verify → revoke → delete."""
         agent_id = "spiffe://acme.org/agent/workflow-bot"
 

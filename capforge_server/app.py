@@ -1,14 +1,7 @@
-"""FastAPI application factory for the CapForge Policy Server.
+"""FastAPI application factory for the CapForge Policy Server."""
 
-Usage::
-
-    from capforge_server import create_app
-
-    app = create_app(
-        database_url="sqlite:///capforge_policy.db",
-        bearer_token="my-secret-token",
-    )
-"""
+# mypy: disable-error-code="untyped-decorator"
+# FastAPI @app.get() decorator is intentionally untyped.
 
 from __future__ import annotations
 
@@ -16,7 +9,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Any, AsyncGenerator
 
-from fastapi import FastAPI
+from fastapi import FastAPI  # type: ignore[attr-defined]
 from fastapi.middleware.cors import CORSMiddleware
 
 from capforge_server.auth import AuthDependency

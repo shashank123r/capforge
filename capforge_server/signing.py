@@ -54,9 +54,7 @@ class SigningManager:
             self._key_metadata[kid] = {
                 "kid": kid,
                 "active": True,
-                "created_at": datetime.fromtimestamp(
-                    path.stat().st_mtime, tz=UTC
-                ).isoformat(),
+                "created_at": datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).isoformat(),
                 "rotated_at": None,
             }
             logger.info("Loaded signing key: %s from %s", kid, key_path)

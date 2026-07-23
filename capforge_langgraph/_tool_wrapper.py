@@ -167,8 +167,7 @@ class ACMControlledTool(BaseTool):
 
         if not result.allowed:
             raise PermissionError(
-                f"ACM denied: {result.reason} "
-                f"(constraint: {result.failed_constraint})"
+                f"ACM denied: {result.reason} (constraint: {result.failed_constraint})"
             )
 
 

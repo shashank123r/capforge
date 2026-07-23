@@ -219,9 +219,15 @@ class RuntimeEvaluator:
 
         # ── Measure execution time if logging ──────────────────
         record = self._make_recorder(
-            logger, acm, resource=resource, action=action, tool=tool,
-            cost=cost, session_cost=session_cost,
-            session_tokens=session_tokens, model=model,
+            logger,
+            acm,
+            resource=resource,
+            action=action,
+            tool=tool,
+            cost=cost,
+            session_cost=session_cost,
+            session_tokens=session_tokens,
+            model=model,
             execution_seconds=execution_seconds,
         )
 

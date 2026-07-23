@@ -104,7 +104,7 @@ class ACMFetcher:
             except Exception as e:
                 last_error = e
                 if attempt < self._max_retries:
-                    delay = self._retry_delay * (2 ** attempt)
+                    delay = self._retry_delay * (2**attempt)
                     time.sleep(delay)
 
         raise ACMFetchError(
@@ -125,9 +125,7 @@ class ACMFetcher:
         """
         import asyncio
 
-        return await asyncio.to_thread(
-            self.fetch, url, etag=etag, last_modified=last_modified
-        )
+        return await asyncio.to_thread(self.fetch, url, etag=etag, last_modified=last_modified)
 
     def _do_fetch(
         self,

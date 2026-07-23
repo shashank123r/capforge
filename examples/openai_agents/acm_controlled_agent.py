@@ -1,14 +1,7 @@
-"""CapForge x OpenAI Agents SDK - ACM-controlled agent example.
+"""CapForge x OpenAI Agents SDK - ACM-controlled agent example."""
 
-Demonstrates wrapping OpenAI Agents SDK function tools with
-CapForge ACM authorization checks.
-
-Prerequisites:
-    pip install capforge openai-agents
-
-Usage:
-    python examples/openai_agents/acm_controlled_agent.py
-"""
+# mypy: ignore-errors
+# The `agents` SDK is an optional dependency not installed in CI.
 
 from __future__ import annotations
 
