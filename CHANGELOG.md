@@ -11,6 +11,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`README.md`** — Completely rewritten for Phase 11 (Developer Experience):
+  - 30-second Quick Start with copy-paste runnable MCP example near the top
+  - "The Problem" section explaining MCP's authorization gap with architecture diagram
+  - Feature table covering all 10+ capabilities
+  - shields.io badges for PyPI version, Python versions, license, CI, Ruff, Mypy
+  - Compact project structure showing only key directories
+  - Framework Integrations table with per-framework example directory links
+  - "Why CapForge" comparison table (without vs with)
+  - Installation section documenting both `capforge` and `capforge-mcp`
+  - Walkthrough sections for create/sign, load/verify/check, delegate
+  - Key generation step (`capforge keygen`) added before `manifest.sign()`
+  - Consistent vertical arrow format in architecture diagrams
+  - Concise, professional tone matching FastAPI/Pydantic quality
+
+### Added
+
+- **`capforge_mcp/py.typed`** — PEP 561 typed package marker for proper
+  type-checking support when installed from PyPI.
+- **`capforge_mcp/README.md`** — Standalone package README with installation,
+  quick start, API table, and dependency information for PyPI listing.
+
+### Fixed
+
+- **`capforge-mcp` packaging** — Fixed empty wheel bug where `python -m build`
+  produced a wheel containing only `.dist-info/` metadata with zero Python
+  source files. After `pip install capforge-mcp`, any import of the package
+  failed with `ModuleNotFoundError: No module named 'capforge_mcp'`.
+
+  **Root cause:** The flat layout (`__init__.py` alongside `pyproject.toml`)
+  meant setuptools found zero packages during wheel building. The editable
+  install (`pip install -e`) worked because setuptools' PEP 660 import hooks
+  map package names directly to source directories regardless of layout, but
+  the binary wheel requires proper package discovery.
+
+  **Fix:** Restructured to the **src layout**:
+  ```
+  capforge_mcp/
+      pyproject.toml
+      README.md
+      src/
+          capforge_mcp/
+              __init__.py
+              _tool_wrapper.py
+              _exceptions.py
+              py.typed
+  ```
+  `[tool.setuptools.packages.find]` updated with `where = ["src"]`
+  to discover packages under the `src/` directory.
+
+- **GitHub Actions CI** — Fixed `pytest` import failure caused by the src
+  layout directory name (`capforge_mcp/`) matching the Python package name
+  (`capforge_mcp`). When running `pytest` (not `python -m pytest`) from the
+  project root, the outer project directory creates a namespace package that
+  shadows the installed package. Changed CI command from `pytest` to
+  `python -m pytest` to use the correct Python import hooks.
+
+### Changed
+
+- **`capforge_mcp/pyproject.toml`** — Updated dependency bound from
+  `capforge>=0.4` to `capforge>=0.6.1` (current release). Added
+  `[project.urls]` section with Homepage, Repository, and Specification
+  links. Added `[tool.setuptools.package-data]` for `py.typed` inclusion.
+  Changed `[tool.setuptools.packages.find]` to use `where = ["src"]`.
+- **`.github/workflows/ci.yml`** — Changed `pytest` to `python -m pytest`
+  to ensure correct import resolution with src-layout packages.
+- **`examples/mcp/requirements.txt`** — Updated dependency bounds to
+  `capforge>=0.6.1` and `capforge-mcp>=0.6.1`.
+
+### Packaging
+
+- **`capforge-mcp`** — Package is now ready for PyPI publication:
+  - `python -m build` ✅ (wheel + sdist)
+  - `twine check dist/*` ✅
+  - Wheel contents: `capforge_mcp/__init__.py`, `_tool_wrapper.py`,
+    `_exceptions.py`, `py.typed` ✅
+  - Fresh virtual environment: `pip install capforge_mcp-0.6.1-py3-none-any.whl`
+    → `from capforge_mcp import ACMProtectedMCP, acm_protected, MCPPermissionError` ✅
+  - Editable install + full test suite: `python -m pytest` — 221 passed ✅
+  - No SDK API changes. No protocol changes.
+
+---
+
+## [0.6.1] — 2026-07-23 — Packaging Fix & CI Stabilization
+
+> Bugfix release: fixes the PyPI packaging bug where the `click` runtime
+> dependency was omitted from core dependencies, and stabilizes the CI
+> pipeline for a clean machine.
+
 ### Fixed
 
 - **GitHub Actions CI** — Fixed `ModuleNotFoundError: No module named 'mcp'`
@@ -22,6 +112,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **GitHub Actions CI** — Fixed `mypy capforge/` scope by changing it to
   `mypy .` to match the Phase 9.1 stabilization (all 72 source files), ensuring
   coverage of adapter packages alongside core.
+- **CLI runtime dependency** — Fixed `ModuleNotFoundError: No module named 'click'`
+  when executing any `capforge` CLI command after `pip install capforge`. The
+  `click>=8.0` dependency was listed only under `[project.optional-dependencies]`
+  (both `cli` and `dev` groups) but omitted from core `[project.dependencies]`.
+  The console entry point `capforge = capforge.cli.main:cli` was installed, but
+  the runtime `import click` silently failed. Moved `click>=8.0` into core
+  dependencies so a fresh `pip install capforge` installs everything required
+  to run all CLI commands.
+
+### Added
+
+- **`tests/test_packaging.py`** — 5 packaging regression tests that verify CLI
+  entry points load without `ModuleNotFoundError`:
+  - `test_cli_group_imports` — `cli` callable imports without error
+  - `test_every_command_imports` — all 6 subcommand functions are importable
+  - `test_cli_invocation_help` — `capforge --help` runs via `CliRunner`
+  - `test_each_subcommand_help` — each subcommand `--help` runs successfully
+  - `test_cli_shows_version` — `capforge --version` displays installed version
 
 ### Removed
 
@@ -571,7 +679,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version Comparison Links
 
-[Unreleased]: https://github.com/shashank123r/capforge/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/shashank123r/capforge/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/shashank123r/capforge/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/shashank123r/capforge/compare/v0.4.1...v0.6.0
 [0.4.1]: https://github.com/shashank123r/capforge/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/shashank123r/capforge/compare/v0.3.0...v0.4.0

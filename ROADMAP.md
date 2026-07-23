@@ -13,6 +13,13 @@ The repository reaches production quality: 216 tests, 0 ruff violations,
 audit logging, remote policy distribution, and the Policy Server — are built
 and tested.
 
+**Phase 9.2 — Packaging Fix & CI Stabilization** ✅ *Complete (v0.6.1)*
+
+CI pipeline stabilized for clean-machine execution: installation of all 5
+subpackages, corrected mypy scope, and the PyPI packaging bug where the
+`click` runtime dependency was omitted from core dependencies is fixed.
+5 packaging regression tests added.
+
 ---
 
 ## Phase 10 — Standardization & Ecosystem (Next)
@@ -101,6 +108,7 @@ and tested.
 | **Phase 8** — Remote Policy Distribution | v0.6.0 | `capforge_remote`, `ACM.fetch()`, caching, 24 tests |
 | **Phase 9** — Policy Server | v0.6.0 | `capforge_server`, REST API, signing, key rotation, 33 tests |
 | **Phase 9.1** — Repository Stabilization | v0.6.0 | 0 ruff, 0 mypy, 216 tests, `__init__.py` cleanup |
+| **Phase 9.2** — Packaging Fix & CI Stabilization | v0.6.1 | click dependency fix, CI subpackage installs, 221 tests, packaging tests |
 
 ---
 

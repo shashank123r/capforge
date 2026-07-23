@@ -59,7 +59,7 @@ pip install -e ".[dev]" -e capforge_langgraph/
 
 ```bash
 capforge --version
-# → capforge, version 0.6.0 (or later)
+# → capforge, version 0.6.1 (or later)
 
 pytest
 # → 216 passed in 0.10s
@@ -303,4 +303,4 @@ Significant architectural decisions are documented as ADRs in
 
 ---
 
-*This document was last updated for v0.6.0 (2026-07-23).*
+*This document was last updated for v0.6.1 (2026-07-23).*

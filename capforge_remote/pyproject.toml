@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capforge-remote"
-version = "0.6.0"
+version = "0.6.1"
 description = "Remote policy distribution for CapForge — fetch, cache, and verify ACM manifests over HTTP"
 readme = "README.md"
 requires-python = ">=3.12"
