@@ -22,7 +22,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "capforge>=0.4",
+  "capforge>=0.6.1",
   "langgraph>=1.2",
   "langchain-core>=1.5",
 ]

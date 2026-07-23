@@ -24,7 +24,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "capforge>=0.4",
+  "capforge>=0.6.1",
 ]
 
 [tool.setuptools.packages.find]

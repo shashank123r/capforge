@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Subpackage version constraints** — Resolved dependency resolution conflict
+  where `capforge-mcp==0.6.1` required `capforge>=0.6.1` but the root package
+  was still at `0.6.0` on PyPI. Updated all four subpackages that still
+  declared `capforge>=0.4` to `capforge>=0.6.1`:
+  - `capforge_langgraph/pyproject.toml`
+  - `capforge_server/pyproject.toml`
+  - `capforge_remote/pyproject.toml`
+  - `capforge_audit/pyproject.toml`
+  
+  All 6 editable installs resolve without conflicts:
+  `pip install -e . -e capforge_langgraph/ -e capforge_mcp/ -e capforge_server/ -e capforge_audit/ -e capforge_remote/` ✅
+
 ### Changed
 
 - **`README.md`** — Completely rewritten for Phase 11 (Developer Experience):
