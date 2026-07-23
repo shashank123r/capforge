@@ -6,14 +6,16 @@
 
 ## Current Status
 
-**Phase 5 — Production Showcase** ✅ *Complete (v0.5.0)*
+**Phase 9.1 — Repository Stabilization** ✅ *Complete (v0.6.0)*
 
-The foundation, SDK, cryptography, CLI, policy engine, LangGraph adapter, and
-production examples are built. CapForge is ready for early adopter feedback.
+The repository reaches production quality: 216 tests, 0 ruff violations,
+0 mypy errors across all 72 source files. All ecosystem integrations — MCP,
+audit logging, remote policy distribution, and the Policy Server — are built
+and tested.
 
 ---
 
-## Phase 6 — Standardization & Ecosystem (Next)
+## Phase 10 — Standardization & Ecosystem (Next)
 
 **Target: Q1–Q2 2027**
 
@@ -39,7 +41,7 @@ production examples are built. CapForge is ready for early adopter feedback.
 
 ---
 
-## Phase 7 — Cross-Language & Standards
+## Phase 11 — Cross-Language & Standards
 
 **Target: Q3 2027**
 
@@ -60,7 +62,7 @@ production examples are built. CapForge is ready for early adopter feedback.
 
 ---
 
-## Phase 8 — v1.0 Stable
+## Phase 12 — v1.0 Stable
 
 **Target: Q4 2027**
 
@@ -94,6 +96,11 @@ production examples are built. CapForge is ready for early adopter feedback.
 | **Phase 3b** — LangGraph Adapter | v0.3.0 | `capforge_langgraph`, `ACMControlledTool`, `wrap_tools()` |
 | **Phase 4** — Runtime Policy Engine | v0.4.0 | `ACM.check()`, `PolicyDecision`, budget/constraint evaluation, 100 tests |
 | **Phase 5** — Production Showcase | v0.5.0 | CrewAI/FastAPI/OpenAI examples, benchmarks, CI/CD integration, 103 tests |
+| **Phase 6** — MCP Integration | v0.6.0 | `capforge_mcp`, `acm_protected()` decorator, 22 tests |
+| **Phase 7** — Audit Logging | v0.6.0 | `capforge_audit`, `AuditLogger`, structured events, 34 tests |
+| **Phase 8** — Remote Policy Distribution | v0.6.0 | `capforge_remote`, `ACM.fetch()`, caching, 24 tests |
+| **Phase 9** — Policy Server | v0.6.0 | `capforge_server`, REST API, signing, key rotation, 33 tests |
+| **Phase 9.1** — Repository Stabilization | v0.6.0 | 0 ruff, 0 mypy, 216 tests, `__init__.py` cleanup |
 
 ---
 

@@ -8,7 +8,7 @@
 [![Mypy](https://img.shields.io/badge/type_checker-mypy--strict-blue)](pyproject.toml)
 [![CI](https://img.shields.io/badge/CI-GitHub_Actions-green)](.github/workflows/ci.yml)
 
-**Version:** 0.5.0 | **Status:** Alpha
+**Version:** 0.6.0 | **Status:** Alpha
 
 > CapForge lets you wrap any AI agent tool with a signed, expiring
 > permission slip. Before every tool invocation, the agent must present a
@@ -491,7 +491,7 @@ Full specification: [`SPECIFICATION.md`](SPECIFICATION.md)
 | **[ARCHITECTURE.md](ARCHITECTURE.md)** | Module design, data flow, design principles |
 | **[DECISIONS.md](DECISIONS.md)** | Architecture Decision Records |
 | **[ROADMAP.md](ROADMAP.md)** | Phased milestones through standardization |
-| **[CHANGELOG.md](CHANGELOG.md)** | Version history (v0.1.0 → v0.5.0) |
+| **[CHANGELOG.md](CHANGELOG.md)** | Version history (v0.1.0 → v0.6.0) |
 | **[SECURITY.md](SECURITY.md)** | Security policy and vulnerability reporting |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Contribution guidelines |
 
@@ -563,13 +563,18 @@ spec/                           # Protocol specification
 | Delegation chain | ✅ 100% |
 | Public API (ACM class) | ✅ 100% |
 | Click CLI (6 commands) | ✅ 100% |
-| Test suite (103 tests) | ✅ 100% |
+| Test suite (216 tests) | ✅ 100% |
 | ruff + mypy strict | ✅ 100% |
 | CI pipeline | ✅ 100% |
 | LangGraph adapter | ✅ 100% |
 | Runtime policy engine | ✅ 100% |
-| Framework examples (4 frameworks) | ✅ 100% |
+| MCP adapter | ✅ 100% |
+| Audit logging | ✅ 100% |
+| Remote policy distribution | ✅ 100% |
+| Policy server (REST API) | ✅ 100% |
+| Framework examples (6 frameworks) | ✅ 100% |
 | Performance benchmarks | ✅ 100% |
+| Repository stabilization | ✅ 100% |
 
 ---
 
@@ -581,8 +586,12 @@ Phase 2 ─── Cryptography + CLI Enhancement           ✓  (v0.2.0)
 Phase 3a ─ CapForge SDK                             ✓  (v0.3.0)
 Phase 3b ─ LangGraph adapter                        ✓
 Phase 4 ─── Runtime Policy Engine                    ✓  (v0.4.0)
-Phase 5 ─── Production Showcase                     ✓  (v0.5.0)  ← You are here
-Phase 6 ─── Standardization + Ecosystem              ⬜
+Phase 5 ─── Production Showcase                     ✓  (v0.5.0)
+Phase 6 ─── MCP Integration                         ✓  (v0.6.0)
+Phase 7 ─── Audit Logging                           ✓  (v0.6.0)
+Phase 8 ─── Remote Policy Distribution              ✓  (v0.6.0)
+Phase 9 ─── Policy Server                           ✓  (v0.6.0)
+Phase 9.1 ─ Repository Stabilization                ✓  (v0.6.0)  ← You are here
 ```
 
 See [ROADMAP.md](ROADMAP.md) for details on upcoming phases.

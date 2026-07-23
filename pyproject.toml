@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capforge"
-version = "0.4.1"
+version = "0.6.0"
 description = "Policy-as-Code SDK for AI agents with signed capability manifests and runtime authorization."
 readme = "README.md"
 requires-python = ">=3.12"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capforge-audit"
-version = "0.4.0"
+version = "0.6.0"
 description = "Audit logging adapter for CapForge — structured authorization event logging for enterprise compliance"
 readme = "README.md"
 requires-python = ">=3.12"

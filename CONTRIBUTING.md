@@ -59,16 +59,16 @@ pip install -e ".[dev]" -e capforge_langgraph/
 
 ```bash
 capforge --version
-# → capforge, version 0.5.0 (or later)
+# → capforge, version 0.6.0 (or later)
 
 pytest
-# → 103 passed in 0.10s
+# → 216 passed in 0.10s
 
 ruff check .
 # → All checks passed!
 
-mypy capforge/
-# → Success: no issues found in 11 source files
+mypy .
+# → Success: no issues found in 72 source files
 ```
 
 ---
@@ -91,18 +91,53 @@ capforge/                       # Core SDK package (zero framework deps)
     ├── __init__.py
     └── main.py                 # Click CLI (6 commands)
 
-tests/                          # 103 tests
+tests/                          # 216 tests
 ├── test_acm.py                 # 30 tests
 ├── test_crypto.py              # 14 tests
 ├── test_policy.py              # 34 tests
 ├── test_langgraph_adapter.py   # 10 tests
 ├── test_model.py               # 7 tests
 ├── test_version.py             # 3 tests
-└── test_validator.py           # 5 tests
+├── test_validator.py           # 5 tests
+├── test_mcp.py                 # 22 tests
+├── test_audit.py               # 34 tests
+├── test_remote.py              # 24 tests
+└── test_server.py              # 33 tests
 
 capforge_langgraph/             # LangGraph adapter (separate package)
 ├── __init__.py
 ├── _tool_wrapper.py
+└── pyproject.toml
+
+capforge_mcp/                   # MCP adapter (separate package)
+├── __init__.py
+├── _tool_wrapper.py
+├── _exceptions.py
+└── pyproject.toml
+
+capforge_audit/                 # Audit logging adapter
+├── __init__.py
+├── events.py
+├── formatters.py
+├── logger.py
+└── pyproject.toml
+
+capforge_remote/                # Remote policy distribution
+├── __init__.py
+├── client.py
+├── cache.py
+├── fetcher.py
+├── exceptions.py
+└── pyproject.toml
+
+capforge_server/                # Policy server (REST API)
+├── __init__.py
+├── app.py
+├── auth.py
+├── exceptions.py
+├── models.py
+├── routes.py
+├── storage.py
 └── pyproject.toml
 
 examples/                       # Production showcase
@@ -110,6 +145,10 @@ examples/                       # Production showcase
 ├── crewai/
 ├── fastapi/
 ├── openai_agents/
+├── mcp/
+├── audit/
+├── remote/
+├── policy_server/
 ├── cli/
 ├── github_actions/
 └── policy/
@@ -264,4 +303,4 @@ Significant architectural decisions are documented as ADRs in
 
 ---
 
-*This document was last updated for Phase 5 (2026-07-22).*
+*This document was last updated for v0.6.0 (2026-07-23).*

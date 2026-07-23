@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capforge-server"
-version = "0.4.0"
+version = "0.6.0"
 description = "Policy server for CapForge — centralized ACM manifest management with REST API, signing, and key rotation"
 readme = "README.md"
 requires-python = ">=3.12"

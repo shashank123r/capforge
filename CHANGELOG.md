@@ -11,71 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+### Added
 
-- **Phase 9.1 — Repository Stabilization** — Zero-tolerance quality enforcement
-  across the entire repository. Every file now passes `ruff check .`,
-  `ruff format --check .`, `mypy .`, and `pytest` with zero errors.
-  (See [Phase 9.1 summary](#repository-stabilization) below.)
+*No new changes — the repository is in release-stabilisation mode.*
 
-### Repository Stabilization
+---
 
-- **mypy: 68 errors → 0 errors** across all 72 source files in the repository
-  (core packages + tests + examples/). Fixes include:
-  - Resolved duplicate module naming by adding `__init__.py` to 12 directories
-    (`examples/langgraph/`, `examples/fastapi/`, `examples/mcp/`,
-    `examples/remote/`, `examples/openai_agents/`, `examples/crewai/`,
-    `examples/cli/`, `examples/github_actions/`, `examples/policy/`,
-    `examples/audit/`, `examples/policy_server/`, `benchmarks/`)
-  - Fixed type annotations in `tests/test_crypto.py` (dict type args,
-    canonical_json arg-type), `tests/test_acm.py` (TempPathFactory → Path),
-    `tests/test_validator.py` (dict type argument for `_make_model`),
-    `tests/test_langgraph_adapter.py` (replaced `object` → `BaseTool`
-    for fixture parameters, added proper type annotations for all fixtures)
-  - Fixed `capforge_server/exceptions.py` — targeted `# type: ignore[misc]`
-    on `HTTPException` subclass (known FastAPI limitation)
-  - Fixed `capforge_server/auth.py` — `# type: ignore[attr-defined]` on
-    FastAPI import
-  - Fixed `capforge_server/routes.py` and `app.py` —
-    `# mypy: disable-error-code="untyped-decorator"` for FastAPI route
-    decorators (well-known FastAPI typing limitation)
-  - Fixed `capforge_server/storage.py` — replaced blanket
-    `# mypy: ignore-errors` with targeted
-    `disable-error-code="no-untyped-call,arg-type,attr-defined,misc"`
-    for SQLAlchemy stub limitations
-  - Fixed `examples/fastapi/acm_protected_api.py` — FastAPI import typing,
-    removed stale per-function `# type: ignore` comments, added file-level
-    `disable-error-code="untyped-decorator"`
-  - Fixed `examples/langgraph/basic_acm_agent.py` — added `from typing import
-    Any`, fixed `StateGraph` type annotations
-  - Fixed `examples/openai_agents/acm_controlled_agent.py` — file-level
-    `# mypy: ignore-errors` for optional `agents` SDK dependency
+## [0.6.0] — 2026-07-23 — Repository Stabilization & Ecosystem
 
-- **ruff: 0 violations** across the entire repository. Fixes include:
-  - `examples/mcp/server.py` — removed unused noqa directives, moved
-    imports to top-level, fixed import ordering
-  - `examples/remote/client.py` — removed unused `ACM` import, moved
-    `import time` to top-level
-  - `examples/remote/server.py` — removed unused `import json`
-  - `tests/test_remote.py` — fixed import ordering (I001)
-  - `tests/test_server.py` — fixed 18× E501 line-length violations
-    (broke long parameter lists and type annotations)
-  - `ruff format` — applied to 12 files for consistent formatting
-
-- **pytest: 216 tests passing** — all tests confirmed green after every
-  stabilization change. No behavioural or API changes introduced.
-
-- **pyproject.toml review** — Verified tool configuration follows best
-  practices for a production Python SDK:
-  - `[tool.mypy]` — `strict = true` with `warn_unused_ignores = true`
-  - `[tool.ruff]` — `line-length = 100`, comprehensive lint selection
-    (E/F/I/N/W/UP/B/SIM/ARG/PTH/PLC/PLE/RUF)
-  - `[tool.pytest.ini_options]` — standard config with `testpaths`
-  - `[tool.setuptools.packages.find]` — correctly excludes examples/tests
-
-- **All code quality checks pass in under 15 seconds** — the repository
-  is now CI-ready for any contributor to clone and run locally without
-  encountering any errors or warnings.
+> The repository reaches production quality: 216 tests, 0 ruff violations,
+> 0 mypy errors across all 72 source files, and new ecosystem integrations
+> for MCP, audit logging, remote policy distribution, and a centralized
+> Policy Server.
 
 ### Added
 
@@ -609,7 +556,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version Comparison Links
 
-[Unreleased]: https://github.com/shashank123r/capforge/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/shashank123r/capforge/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/shashank123r/capforge/compare/v0.4.1...v0.6.0
 [0.4.1]: https://github.com/shashank123r/capforge/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/shashank123r/capforge/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/shashank123r/capforge/compare/v0.2.0...v0.3.0
