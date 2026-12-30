@@ -15,6 +15,14 @@
 
 </div>
 
+## Demo
+
+[![Deployment permissions](assets/CapForge.gif)](assets/CapForge.mp4)
+
+A release agent can deploy to staging, but CapForge denies the same request in production.
+
+[Watch the 20-second demo with sound](assets/CapForge.mp4)
+
 ---
 
 ## Quick Start (30 seconds)
